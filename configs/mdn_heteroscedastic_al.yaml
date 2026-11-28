@@ -1,0 +1,26 @@
+# Active-learning run: acquire up to max_budget points with the GP, then train
+# the MDN on the first n_labeled of them.  Vary labels.n_labeled (<= max_budget)
+# to train on different prefixes of the same acquired order.
+model: mdn
+seed: 0
+data:
+  name: heteroscedastic
+  n_samples: 2000
+  test_fraction: 0.2
+  labels:
+    strategy: acquired
+    n_labeled: 50
+acquisition:
+  method: variance  # random | variance | variance-hessian | BALD | bqbc
+  warm_start: 5
+  max_budget: 100
+  k: 1
+  inference: auto  # BALD / bqbc use NUTS, the others MAP
+  nuts_samples: 16
+  nuts_warmup: 100
+  nuts_refit_every: 1
+mdn:
+  n_components: 3
+  hidden_dims: [64, 64]
+  lr: 0.001
+  epochs: 2000

@@ -2,7 +2,6 @@
 .python-version
 .idea/
 .vscode/
-proposal/
 src/data/
 src/figures/
 
@@ -229,4 +228,5 @@ __marimo__/
 
 # Pipeline outputs
 runs/
+acquired/
 /data/

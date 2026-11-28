@@ -1,0 +1,26 @@
+# Active-learning run for classification: Dirichlet-GP acquisition, SSVAE successor
+# (the rest of the pool is used as unlabeled data).
+model: ssvae
+seed: 0
+data:
+  name: two_moons
+  n_samples: 2000
+  moons_noise: 0.18
+  labels:
+    strategy: acquired
+    n_labeled: 50
+acquisition:
+  method: entropy  # random | entropy | BALD | vote-entropy
+  warm_start: 5
+  max_budget: 100
+  k: 1
+  inference: auto  # BALD / vote-entropy use NUTS, entropy MAP
+  n_latent_samples: 64
+ssvae:
+  latent_dim: 2
+  hidden_dims: [64, 64]
+  lr: 0.001
+  epochs: 50
+  labeled_batch_size: 64
+  unlabeled_batch_size: 128
+  classification_weight: 1.0

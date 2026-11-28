@@ -1,9 +1,14 @@
-"""Successor-model training pipeline: train -> test -> plot.
+"""Pipeline: acquire -> train -> test -> plot.
 
 Usage (from the repository root):
     uv run python -m src.pipeline --config configs/mdn_heteroscedastic.yaml
     uv run python -m src.pipeline --config configs/ssvae_two_moons.yaml --steps '[train,test]'
     uv run python -m src.pipeline --config configs/mdn_concrete.yaml --mdn.lr 1e-4 --seed 3
+    uv run python -m src.pipeline --config configs/mdn_heteroscedastic_al.yaml --steps '[acquire]'
+
+``acquire`` builds the priority-ordered dataset for ``cfg.acquisition``.  It
+runs automatically before ``train`` when ``data.labels.strategy`` is
+``acquired`` and the stored order is missing or too short.
 
 Every step works from a :class:`RunContext`, which holds either a model that was
 just trained in memory or one loaded from its stored run directory.
@@ -19,13 +24,15 @@ import numpy as np
 import torch
 from torch import nn
 
-from . import run_store
+from . import acquired_store, run_store
+from .acquisition import AcquiredDataset, acquire
 from .datasets import DatasetSplit, load_dataset, select_labeled
 from .experiment_config import ExperimentConfig
 from .models import MODELS
 
-Step = Literal["train", "test", "plot"]
-ALL_STEPS: tuple[Step, ...] = ("train", "test", "plot")
+Step = Literal["acquire", "train", "test", "plot"]
+ALL_STEPS: tuple[Step, ...] = ("acquire", "train", "test", "plot")
+DEFAULT_STEPS: tuple[Step, ...] = ("train", "test", "plot")
 
 
 @dataclass
@@ -34,6 +41,7 @@ class RunContext:
     device: torch.device
     split: DatasetSplit | None = None
     labeled_idx: np.ndarray | None = None
+    acquired: AcquiredDataset | None = None
     model: nn.Module | None = None
     history: dict | None = None
     metrics: dict | None = None
@@ -66,6 +74,22 @@ def resolve_device(name: str) -> torch.device:
     return torch.device(name)
 
 
+def step_acquire(ctx: RunContext, overwrite: bool = False) -> None:
+    """Build (or extend) the acquired order up to ``acquisition.max_budget``."""
+    cfg = ctx.cfg
+    directory = acquired_store.acquired_dir(cfg)
+    stored = None if overwrite else acquired_store.load_acquired(cfg)
+    split = ctx.ensure_data()
+    budget = min(cfg.acquisition.max_budget, len(split.x_pool))
+    if stored is not None and len(stored) >= budget:
+        print(f"[acquire] Reusing {len(stored)} acquired points from {directory}.")
+        ctx.acquired = stored
+        return
+    ctx.acquired = acquire(split, cfg.acquisition, cfg.seed, existing=stored)
+    acquired_store.save_acquired(cfg, ctx.acquired, split)
+    print(f"[acquire] Saved {len(ctx.acquired)} acquired points to {directory}")
+
+
 def step_train(ctx: RunContext, overwrite: bool = False) -> None:
     cfg = ctx.cfg
     if run_store.run_exists(cfg) and not overwrite:
@@ -74,7 +98,14 @@ def step_train(ctx: RunContext, overwrite: bool = False) -> None:
         return
 
     split = ctx.ensure_data()
-    ctx.labeled_idx = select_labeled(split, cfg.data.labels, cfg.seed)
+    order = None
+    if cfg.data.labels.strategy == "acquired":
+        if ctx.acquired is None:
+            ctx.acquired = acquired_store.load_acquired(cfg)
+        if ctx.acquired is None or len(ctx.acquired) < cfg.data.labels.n_labeled:
+            step_acquire(ctx)
+        order = ctx.acquired.pool_index
+    ctx.labeled_idx = select_labeled(split, cfg.data.labels, cfg.seed, acquired_order=order)
     print(
         f"[train] {cfg.model} on {cfg.data.name}: pool={len(split.x_pool)}, "
         f"labeled={len(ctx.labeled_idx)}, test={len(split.x_test)}, seed={cfg.seed}"
@@ -109,15 +140,20 @@ def step_plot(ctx: RunContext) -> None:
 
 def run(
     cfg: ExperimentConfig,
-    steps: Sequence[Step] = ALL_STEPS,
+    steps: Sequence[Step] = DEFAULT_STEPS,
     overwrite: bool = False,
 ) -> RunContext:
-    """Run the requested steps (always in train -> test -> plot order)."""
+    """Run the requested steps (always in acquire -> train -> test -> plot order).
+
+    ``overwrite`` recomputes the stored results of the steps that were requested.
+    """
     ctx = RunContext(cfg=cfg, device=resolve_device(cfg.device))
     for step in ALL_STEPS:
         if step not in steps:
             continue
-        if step == "train":
+        if step == "acquire":
+            step_acquire(ctx, overwrite=overwrite)
+        elif step == "train":
             step_train(ctx, overwrite=overwrite)
         elif step == "test":
             step_test(ctx)
@@ -129,10 +165,10 @@ def run(
 def build_parser():
     from jsonargparse import ActionConfigFile, ArgumentParser
 
-    parser = ArgumentParser(description="Train and evaluate MDN / SSVAE successor models.")
+    parser = ArgumentParser(description="Acquire datasets and train / evaluate MDN / SSVAE successors.")
     parser.add_argument("--config", action=ActionConfigFile, help="YAML experiment config.")
     parser.add_class_arguments(ExperimentConfig, nested_key=None, as_group=False)
-    parser.add_argument("--steps", type=list[Step], default=list(ALL_STEPS))
+    parser.add_argument("--steps", type=list[Step], default=list(DEFAULT_STEPS))
     parser.add_argument("--overwrite", type=bool, default=False)
     return parser
 

@@ -106,8 +106,17 @@ def uniform_acquisition_order(n_pool: int, seed: int) -> np.ndarray:
     return np.random.default_rng([seed, 1]).permutation(n_pool)
 
 
-def select_labeled(split: DatasetSplit, labels: LabelConfig, seed: int) -> np.ndarray:
-    """Return the indices (into the pool) of the points whose labels are revealed."""
+def select_labeled(
+    split: DatasetSplit,
+    labels: LabelConfig,
+    seed: int,
+    acquired_order: np.ndarray | None = None,
+) -> np.ndarray:
+    """Return the indices (into the pool) of the points whose labels are revealed.
+
+    ``acquired_order`` is the priority order from the acquire step; it is
+    required for ``strategy="acquired"``.
+    """
     n_pool = len(split.x_pool)
     if labels.strategy == "all":
         return np.arange(n_pool)
@@ -115,9 +124,9 @@ def select_labeled(split: DatasetSplit, labels: LabelConfig, seed: int) -> np.nd
         if labels.n_labeled > n_pool:
             raise ValueError(f"n_labeled={labels.n_labeled} exceeds pool size {n_pool}.")
         return np.sort(uniform_acquisition_order(n_pool, seed)[: labels.n_labeled])
-    if labels.strategy == "indices":
-        raise NotImplementedError(
-            "Loading actively acquired indices is not implemented yet; "
-            "this is where the BAL acquisition step will plug in."
-        )
+    if labels.strategy == "acquired":
+        if acquired_order is None or len(acquired_order) < labels.n_labeled:
+            have = 0 if acquired_order is None else len(acquired_order)
+            raise ValueError(f"Need {labels.n_labeled} acquired points but the stored order has {have}.")
+        return np.sort(acquired_order[: labels.n_labeled])
     raise ValueError(f"Unknown label strategy: {labels.strategy}")

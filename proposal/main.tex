@@ -1,0 +1,233 @@
+\documentclass[11pt]{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{biblatex}
+\usepackage{amsfonts}
+\usepackage{style}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{indentfirst}
+
+% \addbibresource{references.bib}
+
+\title{\textbf{GP-Based Bayesian Active Learning with Probabilistic Successor Models}}
+
+\author{Shridhar Vashishtha (u1589024), Nicole Lacey (u1460682), \& Chris Lawton (u1540558)}
+\date{}
+
+\begin{document}
+
+
+\maketitle
+
+\section{Introduction}
+
+In scientific, engineering, and data-driven applications, unlabeled inputs are
+inexpensive to collect, whereas acquiring their corresponding labels may
+require costly experiments, high-fidelity simulations, expert annotation, or
+physical measurements. Active learning addresses this issue by choosing,
+at each iteration, unlabeled samples whose annotation is expected to provide
+the most ``information" to a predictive task. In particular, uncertainty-based
+active learning uses an acquisition function---such as predictive entropy,
+Bayesian active learning by disagreement (BALD), expected improvement, or
+uncertainty sampling---to rank candidate samples and select the next samples
+to label \cite{settles2009active,houlsby2011bald}. Its success therefore
+depends on whether the learning method can provide informative uncertainty
+estimates.
+
+The work of \cite{lowell2019practical} shows that actively acquired datasets for text classification often transfer worse than random samples when used to train a different model (a successor model). However, they do not explore a more varied set of data domains nor do they evaluate the transfer to probabilistic and generative models. This project expands on this line of investigation and uses Gaussian Process (GP)--based Bayesian active learning (BAL) driven by uncertainty-based acquisition functions to select informative unlabeled observations under a fixed labeling budget, and evaluates the transfer of the selected data using Mixture Density Networks (MDNs) and semi-supervised Variational Autoencoders (SSVAE).
+SSVAEs learn a probabilistic low-dimensional latent representation of the data, which might be useful when high-dimensional inputs possess lower-dimensional structure \cite{kingma2022autoencodingvariationalbayes}. MDNs model the conditional response distribution $p(y\mid x)$ as a mixture distribution and are well-suited to settings with input-dependent noise or multiple plausible outputs for the same input \cite{bishop1994mixture}. We select tasks that are well suited for each model to ensure we are strictly evaluating the transfer of the actively selected data. We evaluate these approaches on controlled synthetic datasets, designed to isolate nonlinear decision boundaries, heteroscedasticity, and multimodal conditional responses, as well as real-world benchmark datasets spanning tabular regression and high-dimensional image data. We evaluate the methods on three synthetic datasets: for heteroscedastic regression, we have
+\begin{equation}
+y = \sin(3x) + \varepsilon,
+\qquad
+\varepsilon \sim
+\mathcal{N}\!\left(0,\,[0.05 + 0.30|x|]^2\right),
+\label{eq:synthetic_heteroscedastic_regression}
+\end{equation}
+so that the observation noise increases with $|x|$. For multimodal regression,
+we have
+\begin{equation}
+y \mid x \sim
+\frac{1}{2}\mathcal{N}\!\left(\sin(2x),\,0.1^2\right)
++
+\frac{1}{2}\mathcal{N}\!\left(-\sin(2x),\,0.1^2\right).
+\label{eq:synthetic_multimodal_regression}
+\end{equation}
+
+
+\noindent Then, we use the two-moons classification dataset, with additive noise, to test learning
+under a nonlinear decision boundary; it is generated using the
+\texttt{make\_moons} implementation in scikit-learn \cite{pedregosa2011scikit}.
+For real-world evaluation, we use the UCI Energy Efficiency and Concrete
+Compressive Strength datasets for tabular regression, and Fashion-MNIST for
+high-dimensional image classification \cite{tsanas2012energy,yeh1998concrete,
+xiao2017fashion}. These datasets test performance across noisy,
+multimodal, nonlinear, tabular, and high-dimensional learning settings.
+
+Overall, our hypothesis is: do training labels selected by GP-based Bayesian active learning also benefit different probabilistic models trained on them - MDN for regression and a semi-supervised VAE for classification - compared with an equal number of uniformly sampled random labels?
+
+\section{Background}
+
+\subsection{Bayesian Active Learning (BAL)}
+\label{sec:bal_background}
+
+Bayesian active learning (BAL) using GPs is a sequential learning strategy when the labels are expensive to obtain. Starting from a small labeled set and a larger pool of unlabeled inputs, BAL trains a probabilistic predictive model, assigns each unlabeled point an acquisition score, and queries the label of the point with the highest score. The newly labeled point is then added to the training set, and the process is repeated until the labeling budget is exhausted. Let $\mathcal{U}$ be the current pool of unlabeled inputs and let $a(x)$ be the acquisition function. At each iteration, BAL selects
+\[
+x^\star = \arg\max_{x \in \mathcal{U}} a(x).
+\]
+
+In this work, we use three acquisition functions. For regression problems, we use  \emph{predictive-variance sampling}, which selects the input with the
+largest predictive uncertainty:
+\[
+a_{\mathrm{var}}(x) = \operatorname{Var}\!\left[y \mid x,\mathcal{D}\right].
+\]
+For classification problems, we use \emph{predictive entropy}, which favors
+inputs for which the predicted class probabilities are most uncertain:
+\[
+a_{\mathrm{ent}}(x)
+=
+-\sum_{c=1}^{C}
+p(y=c \mid x,\mathcal{D})
+\log p(y=c \mid x,\mathcal{D}).
+\]
+Finally, we use \emph{Bayesian active learning by disagreement} (BALD), which
+selects points at which the model's predictions vary most across plausible
+model parameters. BALD emphasizes epistemic uncertainty---uncertainty caused
+by limited labeled data---and is defined by
+\[
+a_{\mathrm{BALD}}(x)
+=
+I\!\left(y;\theta \mid x,\mathcal{D}\right),
+\]
+where $I(\cdot;\cdot)$ denotes mutual information and $\theta$ represents the
+model parameters \cite{houlsby2011bald}. 
+
+\subsection{Mixture Density Network (MDN)}
+\label{sec:mdn_background}
+
+The first successor model to test whether BAL transfers to probabilistic models is the Mixture Density Network (MDN) \cite{bishop1994mixture}.
+A standard regression network, such as a simple MLP regressor, trained with a mean squared error loss will predict a single value for each input $x$, which effectively corresponds to the mean of a Gaussian with fixed variance.
+When an input $x$ corresponds to several valid targets $y^{(1)}, \dots, y^{(m)}$, a simple regressor will average across the targets and potentially predict a target which is never observed.
+Instead, an MDN models the conditional density of a target $y$ as a mixture of $K$ gaussians whose parameters are all functions of $x$:
+
+\begin{equation}
+  p(\mathbf{y}\mid\mathbf{x}) =
+  \sum_{k=1}^{K}\pi_k(\mathbf{x})
+  \mathcal{N}\!\left(\mathbf{y};\boldsymbol{\mu}_k(\mathbf{x}),
+  \boldsymbol{\Sigma}_k(\mathbf{x})\right),
+  \qquad \sum_{k=1}^{K}\pi_k(\mathbf{x})=1.
+\end{equation}
+
+\noindent A single MDN is trained to produce three things: the mixture weights $\pi_k(\mathbf{x})$, means $\mu_k(\mathbf{x})$, and covariance matrices $\Sigma_k(\mathbf{x})$ for each component $K$.
+
+The network is trained by minimizing the negative log likelihood (NLL), specifically computing the mixture likelihood with a log-sum-exp expression for numerical stability. MDNs will serve as our regression successor model. 
+Notably, MDNs model aleatoric uncertainty, whereas BALD \cite{houlsby2011bald}, one of our acquisition functions, emphasizes epistemic uncertainty. Data point selected to reduce epistemic uncertainty may not be ideal for a model to learn aleatoric structure. This difference motivates the choice of MDNs and selection of heteroscedastic and multimodal datasets.
+
+
+\subsection{Variational Autoencoder (VAE)}
+\label{sec:vae_background}
+
+The other successor model we propose to use is a variational autoencoder \cite{kingma2022autoencodingvariationalbayes}.
+A variational autoencoder (VAE) is a latent-variable generative model in which an observation $x \in \mathcal{X}$ is generated from a lower-dimensional latent variable $z \in \mathcal{Z}$ according to
+\[
+p_\theta(x,z) = p(z)p_\theta(x \mid z),
+\]
+where $p(z)$ is typically a standard Gaussian prior and $p_\theta(x \mid z)$ is a neural-network parameterized decoder. 
+Because the true posterior $p_\theta(z \mid x)$ is generally intractable (unless you have a diffeomorphism), a second neural network, called the encoder, defines an approximation $q_\phi(z \mid x)$. 
+The parameters are learned by maximizing the evidence lower bound (ELBO):
+\[
+\log p_\theta(x) \geq
+\mathbb{E}_{q_\phi(z \mid x)}[\log p_\theta(x \mid z)]
+-
+D_{\mathrm{KL}}\!\left(q_\phi(z \mid x)\,\|\,p(z)\right).
+\]
+
+After training, new observations are generated by sampling $z \sim p(z)$ and then decoding through $p_\theta(x \mid z)$.
+We can see that this formulation allows VAEs to generate new samples that resemble the training data. 
+Because of this, VAEs are typically unsupervised, so labeling does not matter. 
+However, we wish to know if BAL-selected labels diminish the quality of learning when compared to labels selected by random sampling. 
+Thus, we propose to use a semi-supervised VAE \cite{kingma2014}.
+This type of VAE extends the latent-variable framework to model observations $x$, class labels $y$, and latent variables $z$ at the same time. 
+A common factorization is
+\[
+p_\theta(x,y,z) = p(y)p(z)p_\theta(x \mid y,z),
+\]
+where $y$ captures discrete class structure and $z$ represents remaining continuous variation. 
+If given labeled examples, the encoder learns an approximate posterior $q_\phi(z \mid x,y)$. 
+For unlabeled examples, the model additionally infers $q_\phi(y \mid x)$ and marginalizes over possible labels. 
+Thus, the model is able to use large amounts of unlabeled data to learn a good representation, while simultaneously learning a classifier from the smaller set of labeled observations.
+Since we intend to measure accuracy under differently labeled data, this version of a VAE will lend well to that. 
+
+\section{Experimental Design}
+
+We will follow a similar acquisition/successor design described in \cite{lowell2019practical}.
+The GP-based BAL method serves as our acquisition model and the MDN and SSVAE act as successor models trained on the data it selects.
+For each successor we compare training on BAL-selected labels with training on an equal number of labels chosen by uniform random sampling.
+We follow a data selection and training procedure across random seeds described below.
+
+\subsection{Transfer Protocol}
+
+We will split the data into an unlabeled pool $\mathcal{U}$ and a held-out test set that is never available for acquisition.
+For each random seed:
+\begin{enumerate}
+  \item Sample a small warm-start set uniformly at random from $\mathcal{U}$
+  \item Run each acquisition strategy from that warm start. The BAL acquisition model scores points in $\mathcal{U}$, the selected points have their ground-truth labels revealed, and the process repeats until the labeling budget is spent. This yields a set of acquired datasets $\mathcal{D}^{t}_{A}$.
+  \item Train a fresh successor model on each $\mathcal{D}^{t}_{A}$ and evaluate it on the test set
+  \begin{enumerate}
+    \item MDN trains only on the labeled set $\mathcal{D}^{t}_{A}$
+    \item SSVAE trains on $\mathcal{D}^{t}_{A}$ with labels plus the rest of the pool $\mathcal U \setminus \mathcal D^t_A$ without labels
+  \end{enumerate}    
+\end{enumerate}
+
+The acquisition strategies are described in Section~\ref{sec:bal_background}.
+A pure uniform sampling acquisition strategy will serve as the baseline to compare all other strategies to.
+Each successor model trained on the full labeled datasets will provide the upper bound of performance to which we can compare all individual successors trained on datasets $\mathcal{D}^{t}_{A}$.
+
+\subsection{Datasets}
+
+Below is a table outlining the different datasets and which successor model will be used to train on them.
+
+  \begin{table}[ht]
+    \centering
+    \caption{Datasets and the successor model trained on each.}
+    \label{tab:datasets}
+    \begin{tabular}{lll}
+      \hline
+      \textbf{Dataset} & \textbf{Task} & \textbf{Successor} \\
+      \hline
+      Synthetic heteroscedastic (Eq.~\ref{eq:synthetic_heteroscedastic_regression}) & Regression     & MDN   \\
+      Synthetic multimodal (Eq.~\ref{eq:synthetic_multimodal_regression})     & Regression     & MDN   \\
+      UCI Energy Efficiency \cite{tsanas2012energy}    & Regression     & MDN   \\
+      UCI Concrete \cite{yeh1998concrete}             & Regression     & MDN   \\
+      \hline
+      Two-moons \cite{pedregosa2011scikit}                & Classification & SSVAE \\
+      Fashion-MNIST \cite{xiao2017fashion}            & Classification & SSVAE \\
+      \hline
+    \end{tabular}
+  \end{table}
+
+
+\subsection{Evaluation}
+
+
+We evaluate every model on held-out test sets at each labeling budget, for both BAL-selected and uniformly sampled labels.
+For regression we will report NLL given as, $-\frac{1}{M}\sum_{m} \log p_\theta(y_m \mid x_m)$, over the $M$ test points, as the primary metric, and root-mean-squared error (RMSE) as a secondary metric. For the MDN the point prediction used for calculating the RMSE is the mean of the most heavily weighted mixture component.
+For classification, we will report test accuracy and NLL; for the SSVAE, these are computed from its classifier.
+The GP-based acquisition model is evaluated with the same metrics as the successor for each task. 
+We will say BAL-selected data transfers to a successor if the successor matches or outperforms uniform random sampling at the same labeling budget.
+
+\subsection{Connection to the Course Material}
+
+Each component of the project uses or extends on the course material.
+The acquisition model for active learning is a Gaussian process, whose predictive uncertainty drives which points are labeled, and our successor models build on the distinction between epistemic and aleatoric uncertainty.
+The MDN models aleatoric uncertainty and the SSVAE is trained by maximizing the evidence lower bound, an objective covered in this course.
+Finally we evaluate all models by negative log-likelihood following the course's view of learning as fitting a probability distribution rather than a point prediction. The entire theoretical methodology employed in this work—including GPs, active learning, MDNs, and SSVAE—is based on concepts learned in this course.
+
+\section{Timeline}
+
+Shridhar will primarily work on BAL. Nicole will work on VAE, while Chris will work on MDN. By the project check-in, Shridhar would have produced the entire pipeline for BAL. Shridhar would also have performance results to show for some/all of the synthetic datasets. Similarly, by the check-in, Nicole and Chris would have primarily created the pipelines for VAE and MDN, respectively (VAE and MDN results might not produced by the check-in, but they will be provided ``as-a-whole" for the final report and presentation at the end of the semester). All members will coordinate together to create a general training pipeline that integrates all three components to support our transfer protocol in our experimental design.
+
+By the end of the semester (for final report and presentation), Shridhar will have provided the performance results for the real-world datasets for BAL. Nicole and Chris will have provided performance results for synthetic and real-world datasets for VAE and MDN. We, as a group, will work together to prepare the check-in report, final report, and the final presentation. We will make sure that we help each other (for their part of the project), if there is a need (to make sure that the project is delivered properly).
+
+\printbibliography
+
+\end{document}
