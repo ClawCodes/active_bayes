@@ -1,0 +1,23 @@
+model: ssvae
+seed: 0
+data:
+  name: fashion_mnist
+  labels:
+    strategy: acquired
+    n_labeled: 100
+acquisition:
+  method: entropy
+  warm_start: 100
+  max_budget: 1000
+  k: 10
+  inference: auto
+  ard: false
+ssvae:
+  latent_dim: 32
+  hidden_dims: [512, 256]
+  likelihood: bernoulli
+  lr: 0.001
+  epochs: 30
+  labeled_batch_size: 64
+  unlabeled_batch_size: 256
+  classification_weight: 1.0

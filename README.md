@@ -309,8 +309,9 @@ affordable nor meaningful.
   `labels.strategy: random` with the same seed (verified), so either can serve as the
   uniform baseline.
 - **Reproducibility.** Each acquisition step reseeds torch, Pyro and the latent-sampling
-  generator from (seed, step). A resumed or extended run is therefore identical to an
-  uninterrupted one.
+  generator from (seed, step). Checkpoints with reused NUTS samples are saved at refit
+  boundaries, since the intermediate hyperparameter samples are not stored. Extending
+  an order ending between those boundaries is rejected instead of silently changing it.
 
 ### Cost per acquired point (16 NUTS samples, 100 warmup, laptop CPU)
 
@@ -328,6 +329,32 @@ will train on. Ways to cut NUTS time: `nuts_refit_every`, `nuts_samples`, `nuts_
 ---
 
 ## Successor models
+
+### SSVAE comparison grid
+
+Run `python -m src.run_ssvae_grid two_moons` or `python -m src.run_ssvae_grid fashion_mnist`
+from the project environment. Two-moons defaults to five seeds and all four classification
+methods. Fashion-MNIST defaults to three seeds, random, entropy and BALD, and budgets
+100, 250 and 500. Use `--seeds`, `--methods`, or `--max-budget` to change the grid;
+for example, `--max-budget 1000` includes the 1,000-label budget. Existing
+acquisitions and trained models are reused. Summarize completed matching runs with
+`python -m src.plot_ssvae_results two_moons` (or `fashion_mnist`). This writes a CSV
+and accuracy/NLL figures under `figures/ssvae`. Error bars are standard errors across
+available seeds; check the CSV for missing runs before interpreting a partial grid.
+For a qualitative comparison, pass saved two-moons run directories to
+`python -m src.plot_ssvae_boundary <random-run-dir> <active-run-dir>`. The figure
+shows the SSVAE classifier's decision boundary and the selected pool labels.
+
+For NVIDIA GPU training, install matching CUDA-enabled PyTorch and torchvision
+builds in the project environment, then run `python -u -m src.run_ssvae_grid
+fashion_mnist --device cuda`. The command fails early if CUDA is unavailable,
+prints the selected GPU, and skips runs with saved metrics. Acquisition remains
+on the CPU. Active acquisition saves the warm start and checkpoints completed batches
+atomically (for NUTS, at refit boundaries); a restart reuses the last checkpoint.
+CG non-convergence warnings and non-finite scores stop acquisition before selection;
+the last checkpoint is retained for diagnosis. Use the
+environment's Python directly: `uv run` can replace manually installed CUDA
+packages with the versions in the lockfile.
 
 | | MDN (`src/mdn.py`) | SSVAE M2 (`src/ssvae.py` + `src/ssvae_training.py`) |
 |---|---|---|

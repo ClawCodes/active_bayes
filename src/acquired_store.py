@@ -15,6 +15,8 @@ extends the stored order instead of starting over.
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -45,20 +47,25 @@ def save_acquired(cfg: ExperimentConfig, acquired: AcquiredDataset, split: Datas
         "seed": cfg.seed,
         "n_acquired": len(acquired),
     }
-    (directory / "config.json").write_text(json.dumps(info, indent=2))
     idx = acquired.pool_index
-    np.savez(
-        directory / "order.npz",
-        x=split.x_pool[idx],
-        y=split.y_pool[idx],
-        selection_order=np.arange(len(idx)),
-        selection_step=acquired.step,
-        selection_rank=acquired.rank,
-        repeat_id=np.zeros(len(idx), dtype=np.int64),
-        acquisition_score=acquired.score,
-        raw_index=idx,
-        is_initial=acquired.is_initial,
-    )
+    # Write alongside the destination and replace it only after a complete write.
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=directory, prefix='order-', suffix='.tmp', delete=False) as f:
+            temp_path = Path(f.name)
+            np.savez(
+                f, x=split.x_pool[idx], y=split.y_pool[idx],
+                selection_order=np.arange(len(idx)), selection_step=acquired.step,
+                selection_rank=acquired.rank, repeat_id=np.zeros(len(idx), dtype=np.int64),
+                acquisition_score=acquired.score, raw_index=idx, is_initial=acquired.is_initial,
+            )
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp_path, directory / 'order.npz')
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+    (directory / "config.json").write_text(json.dumps(info, indent=2))
     return directory
 
 

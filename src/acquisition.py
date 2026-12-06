@@ -20,11 +20,14 @@ every other method with the same seed.
 from __future__ import annotations
 
 import time
+import warnings
 from dataclasses import dataclass
+from typing import Callable
 
 import numpy as np
 import pyro
 import torch
+from linear_operator.utils.warnings import NumericalWarning
 from sklearn.decomposition import PCA
 
 from .acquisition_functions import finalize, score
@@ -90,6 +93,7 @@ def acquire(
     seed: int,
     existing: AcquiredDataset | None = None,
     verbose: bool = True,
+    checkpoint: Callable[[AcquiredDataset], None] | None = None,
 ) -> AcquiredDataset:
     """Acquire up to ``cfg.max_budget`` points, extending ``existing`` if given."""
     n_pool = len(split.x_pool)
@@ -106,6 +110,13 @@ def acquire(
     acquired = existing if existing is not None else AcquiredDataset.warm_start(order[: cfg.warm_start])
     if len(acquired) >= budget:
         return acquired
+
+    if (existing is not None and cfg.resolved_inference() == 'nuts'
+            and int(existing.step.max()) % cfg.nuts_refit_every != 0):
+        raise ValueError('Cannot extend this NUTS order between refit boundaries: cached hyperparameter samples were not saved.')
+
+    if checkpoint is not None and existing is None:
+        checkpoint(acquired)
 
     x_all = gp_features(split, cfg, seed)
     y_all = torch.as_tensor(split.y_pool)
@@ -146,21 +157,33 @@ def acquire(
         if split.task == "regression":
             y_l = (y_l - y_l.mean()) / (y_l.std() + 1e-8)  # standardize, as in the partner code
         run_nuts = (step - 1) % cfg.nuts_refit_every == 0
-        gp.fit(x_l, y_l, run_nuts=run_nuts)
-
         candidates = np.flatnonzero(~labeled_mask)
-        raw = torch.cat(
-            [
-                score(cfg.method, gp, x_all[candidates[i : i + cfg.chunk_size]], cfg, generator)
-                for i in range(0, len(candidates), cfg.chunk_size)
-            ]
-        )
-        scores = finalize(cfg.method, raw, cfg)
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings('error', message='CG terminated.*', category=NumericalWarning)
+                gp.fit(x_l, y_l, run_nuts=run_nuts)
+                raw = torch.cat(
+                    [score(cfg.method, gp, x_all[candidates[i : i + cfg.chunk_size]], cfg, generator)
+                     for i in range(0, len(candidates), cfg.chunk_size)]
+                )
+                scores = finalize(cfg.method, raw, cfg)
+                if not torch.isfinite(raw).all() or not torch.isfinite(scores).all():
+                    raise FloatingPointError('Non-finite acquisition scores')
+        except (NumericalWarning, FloatingPointError) as exc:
+            raise RuntimeError(
+                f'Acquisition stopped at step {step} with {len(acquired)} labels because '
+                f'the GP calculation was unreliable: {exc}. The last completed checkpoint is retained.'
+            ) from exc
         k = min(cfg.k, budget - len(acquired))
         top = torch.topk(scores, k)
         chosen = candidates[top.indices.numpy()]
         acquired.append(chosen, step=step, scores=top.values.numpy())
         labeled_mask[chosen] = True
+
+        # A resumed NUTS run must start at a refit boundary: cached posterior
+        # samples from intermediate steps are not stored in the checkpoint.
+        if checkpoint is not None and (inference != 'nuts' or step % cfg.nuts_refit_every == 0):
+            checkpoint(acquired)
 
         if verbose and (step % 10 == 0 or len(acquired) == budget):
             done = len(acquired) - start
