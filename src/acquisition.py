@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from typing import Callable
 
 import numpy as np
 import pyro
@@ -90,8 +91,15 @@ def acquire(
     seed: int,
     existing: AcquiredDataset | None = None,
     verbose: bool = True,
+    checkpoint: Callable[[AcquiredDataset], None] | None = None,
+    checkpoint_every: int = 10,
 ) -> AcquiredDataset:
-    """Acquire up to ``cfg.max_budget`` points, extending ``existing`` if given."""
+    """Acquire up to ``cfg.max_budget`` points, extending ``existing`` if given.
+
+    ``checkpoint(acquired)`` is called about every ``checkpoint_every`` steps so a
+    crashed run can resume.  It is only called right before a step that reruns
+    NUTS, so a resumed run makes the same choices as an uninterrupted one.
+    """
     n_pool = len(split.x_pool)
     budget = min(cfg.max_budget, n_pool)
     order = uniform_acquisition_order(n_pool, seed)
@@ -124,6 +132,9 @@ def acquire(
         nuts_warmup=cfg.nuts_warmup,
         nuts_chains=cfg.nuts_chains,
     )
+
+    refit = cfg.nuts_refit_every
+    save_period = refit * max(1, -(-checkpoint_every // refit))  # multiple of refit, >= checkpoint_every
 
     labeled_mask = np.zeros(n_pool, dtype=bool)
     labeled_mask[acquired.pool_index] = True
@@ -169,5 +180,8 @@ def acquire(
                 f"[acquire]   step {step}: labeled={len(acquired)}/{budget}, "
                 f"last score={top.values[0].item():.4g}, {rate:.2f}s/point"
             )
+        # The next step (step + 1) reruns NUTS when step % nuts_refit_every == 0.
+        if checkpoint is not None and len(acquired) < budget and step % save_period == 0:
+            checkpoint(acquired)
         step += 1
     return acquired

@@ -25,15 +25,28 @@ from typing import Literal
 import gpytorch
 import pyro
 import torch
-from linear_operator.utils.errors import NotPSDError
+from linear_operator.utils.errors import NanError, NotPSDError
 from pyro.infer.mcmc import MCMC, NUTS
 from pyro.ops.integrator import register_exception_handler
 
 # Extreme hyperparameters proposed during NUTS can make the kernel matrix
-# numerically singular; treat that as a rejected (NaN-energy) proposal.
-register_exception_handler("gpytorch_not_psd", lambda e: isinstance(e, NotPSDError))
+# numerically singular, or overflow it to NaN; treat either as a rejected
+# (NaN-energy) proposal instead of crashing the sampler.
+register_exception_handler(
+    "gpytorch_not_psd", lambda e: isinstance(e, (NotPSDError, NanError))
+)
 
 Inference = Literal["map", "nuts"]
+
+
+def _exact():
+    """Always use Cholesky solves.
+
+    By default gpytorch switches to iterative CG/Lanczos solvers once the kernel
+    matrix exceeds 800 x 800.  With the extreme hyperparameters NUTS proposes,
+    CG returns NaN and crashes the sampler; at our sizes Cholesky is cheap and exact.
+    """
+    return gpytorch.settings.max_cholesky_size(1_000_000)
 
 
 def _hyper_prior() -> gpytorch.priors.Prior:
@@ -155,6 +168,10 @@ class AcquisitionGP:
         self.model = model
 
     def _fit_map(self, model: _ExactGP, x: torch.Tensor, targets: torch.Tensor) -> None:
+        with _exact():
+            self._fit_map_inner(model, x, targets)
+
+    def _fit_map_inner(self, model: _ExactGP, x: torch.Tensor, targets: torch.Tensor) -> None:
         model.train()
         model.likelihood.train()
         optimizer = torch.optim.Adam(model.parameters(), lr=self.lr)
@@ -170,7 +187,7 @@ class AcquisitionGP:
         model.likelihood.train()
 
         def pyro_model(x, y):
-            with gpytorch.settings.fast_computations(False, False, False):
+            with gpytorch.settings.fast_computations(False, False, False), _exact():
                 sampled = model.pyro_sample_from_prior()
                 output = sampled.likelihood(sampled(x))
                 pyro.sample("obs", output, obs=y)
@@ -214,13 +231,14 @@ class AcquisitionGP:
 
     def latent(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Posterior mean and variance of the latent function(s) at ``x``."""
-        with torch.no_grad():
+        with torch.no_grad(), _exact():
             dist = self.latent_dist(x)
             return self._with_sample_axis(dist.mean), self._with_sample_axis(dist.variance.clamp_min(1e-12))
 
     def latent_mean(self, x: torch.Tensor) -> torch.Tensor:
         """Differentiable posterior mean, for curvature-based acquisitions."""
-        return self._with_sample_axis(self.latent_dist(x).mean)
+        with _exact():
+            return self._with_sample_axis(self.latent_dist(x).mean)
 
     def class_probs(self, x: torch.Tensor, n_latent: int, generator: torch.Generator) -> torch.Tensor:
         """Monte Carlo class probabilities, shape (S * n_latent, n, C)."""
