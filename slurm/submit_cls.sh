@@ -15,6 +15,7 @@
 #   bash slurm/submit_cls.sh fashion_mnist
 # Override resources with environment variables, e.g. to use the dlair A100 node:
 #   GPU_ACCT=cs6953-gpu-np GPU_PART=dlair-gpu-np GPU_QOS=cs6953-gpu-np bash slurm/submit_cls.sh fashion_mnist
+# After adding acquirers to a finished study, SKIP_GPU_ACQ=1 leaves out the ssvae-bald array.
 set -euo pipefail
 DATASET=${1:?usage: submit_cls.sh <dataset>}
 T=tasks/$DATASET
@@ -43,8 +44,13 @@ array() {  # array <task file> <resources> <cpus> <mem> <name> [extra sbatch arg
 }
 
 acq_cpu=$(pack "$T/acquire_cpu.txt" "$CPU" $((2 * CPU_WORKERS)) 32G "$CPU_WORKERS" "acq-cpu-$DATASET")
-acq_gpu=$(array "$T/acquire_gpu.txt" "$GPU" 8 32G "acq-gpu-$DATASET")
-dep="--dependency=afterany:${acq_cpu}:${acq_gpu}"
+if [[ -n "${SKIP_GPU_ACQ:-}" ]]; then  # ssvae-bald orders already complete: don't queue for GPUs to skip them
+  acq_gpu=skipped
+  dep="--dependency=afterany:${acq_cpu}"
+else
+  acq_gpu=$(array "$T/acquire_gpu.txt" "$GPU" 8 32G "acq-gpu-$DATASET")
+  dep="--dependency=afterany:${acq_cpu}:${acq_gpu}"
+fi
 train_cpu=$(pack "$T/train_cpu.txt" "$CPU" $((2 * CPU_WORKERS)) 32G "$CPU_WORKERS" "train-cpu-$DATASET" "$dep")
 train_gpu=$(pack "$T/train_gpu.txt" "$GPU" $((2 * GPU_WORKERS)) 48G "$GPU_WORKERS" "train-gpu-$DATASET" "$dep")
 echo "acquire: cpu=$acq_cpu gpu=$acq_gpu   train: cpu=$train_cpu gpu=$train_gpu"

@@ -30,12 +30,13 @@ BUDGETS = {"two_moons": [5, 10, 25, 50, 100], "fashion_mnist": [100, 250, 500, 1
 ACQUIRERS = {
     "random": ["--acquisition.method", "random"],
     "gp-bald": ["--acquisition.method", "BALD"],
+    "gp-entropy": ["--acquisition.method", "entropy"],
     "gp-bald-pca": ["--acquisition.method", "BALD", "--acquisition.features", "pca"],
     "ssvae-bald": ["--acquisition.method", "ssvae-bald"],
 }
 DATASET_ACQUIRERS = {
-    "two_moons": ["random", "gp-bald", "ssvae-bald"],
-    "fashion_mnist": ["random", "gp-bald", "ssvae-bald"],
+    "two_moons": ["random", "gp-bald", "gp-entropy", "ssvae-bald"],
+    "fashion_mnist": ["random", "gp-bald", "gp-entropy", "ssvae-bald"],
 }
 SUCCESSORS = {"ssvae": "gpu", "gpc": "cpu"}
 # Full-label upper bounds (an exact GP on all 60k Fashion-MNIST labels is infeasible).

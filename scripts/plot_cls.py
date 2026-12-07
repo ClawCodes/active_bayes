@@ -28,7 +28,8 @@ STYLE = {
     "random": ("#257de0", "o", "Uniform random"),
     "gp-bald": ("#f47230", "s", "GP BALD"),
     "ssvae-bald": ("#00b894", "^", "SSVAE-ensemble BALD"),
-    "gp-bald-pca": ("#f2a600", "D", "GP BALD on PCA features"),
+    "gp-entropy": ("#f2a600", "D", "GP entropy"),
+    "gp-bald-pca": ("#ee7fac", "v", "GP BALD on PCA features"),
 }
 SUCCESSOR_TITLE = {"ssvae": "SSVAE successor", "gpc": "GP classifier successor"}
 GP_FEATURES = {"two_moons": "raw inputs", "fashion_mnist": "32 PCA components"}
