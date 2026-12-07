@@ -1,0 +1,33 @@
+# Classification transfer study on two moons (the GP-well-specified control).
+# Acquirers: random | BALD (Dirichlet GP, MAP, raw 2-D inputs) | ssvae-bald (5 SSVAEs).
+# Successors: ssvae | gpc.  Budgets 5, 10, 25, 50, 100 labels (Nicole's grid).
+model: ssvae
+seed: 0
+data:
+  name: two_moons
+  n_samples: 2000
+  moons_noise: 0.18
+  labels:
+    strategy: acquired
+    n_labeled: 100
+acquisition:
+  method: BALD  # random | BALD | ssvae-bald
+  inference: map
+  dirichlet: shared  # one kernel for all classes, no extra noise (see AcquisitionConfig)
+  warm_start: 5
+  max_budget: 100
+  k: 1
+  n_latent_samples: 64
+  features: pca  # 2-D inputs, so the raw inputs (min-max scaled)
+  ensemble_size: 5
+ssvae:
+  latent_dim: 2
+  hidden_dims: [64, 64]
+  lr: 0.001
+  epochs: 50
+  labeled_batch_size: 64
+  unlabeled_batch_size: 128
+  classification_weight: 1.0
+gpc:
+  features: pca
+  epochs: 100

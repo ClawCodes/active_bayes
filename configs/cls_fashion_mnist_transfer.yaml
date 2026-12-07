@@ -1,0 +1,46 @@
+# Classification transfer study on Fashion-MNIST (official split: 60k pool, 10k test).
+# Acquirers: random | BALD (Dirichlet GP, MAP, on 32 PCA components of the pool) |
+# ssvae-bald (5 SSVAEs).  Successors: ssvae | gpc (same PCA features).
+# Budgets 100, 250, 500, 1000 labels.
+# GP features: PCA, not VAE latents.  Checked on 5000 held-out pool images, a GP on
+# VAE latents (scripts/train_vae_features.py) did no better than on PCA (1000 labels:
+# 0.813 vs 0.818 accuracy), and the PCA GP is on par with the SSVAE.
+model: ssvae
+seed: 0
+data:
+  name: fashion_mnist
+  labels:
+    strategy: acquired
+    n_labeled: 1000
+acquisition:
+  method: BALD  # random | BALD | ssvae-bald
+  inference: map
+  dirichlet: shared  # one kernel for all classes, no extra noise (see AcquisitionConfig)
+  warm_start: 100
+  max_budget: 1000
+  k: 10
+  n_latent_samples: 64
+  features: pca  # GP features: pca | vae
+  pca_dim: 32
+  ard: false
+  ensemble_size: 5
+ssvae:
+  latent_dim: 32
+  hidden_dims: [512, 256]
+  likelihood: bernoulli
+  lr: 0.001
+  # Regularized against overfitting the labeled set, chosen on 5000 held-out pool
+  # images (never the test set).  With alpha = 1 the label loss (~2 nats) is tiny next
+  # to the per-image ELBO (~250 nats), so the classifier follows the reconstruction
+  # objective; with a labeled batch at every step each label is reused ~150x/epoch.
+  # Validation NLL is best around epochs 2-5 at both 100 and 1000 labels.
+  epochs: 3
+  labeled_batch_size: 64
+  unlabeled_batch_size: 256
+  classification_weight: 50.0
+  classifier_dropout: 0.5
+  labeled_passes: 10
+gpc:
+  features: pca
+  ard: false
+  epochs: 100

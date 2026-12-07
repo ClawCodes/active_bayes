@@ -12,31 +12,38 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
+from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 DatasetName = Literal[
     "homoscedastic", "heteroscedastic", "multimodal", "energy", "concrete", "two_moons", "fashion_mnist"
 ]
-ModelName = Literal["mdn", "ssvae", "gp"]
+ModelName = Literal["mdn", "ssvae", "gp", "gpc"]
 
 REGRESSION_DATASETS = {"homoscedastic", "heteroscedastic", "multimodal", "energy", "concrete"}
 CLASSIFICATION_DATASETS = {"two_moons", "fashion_mnist"}
-MODEL_TASK = {"mdn": "regression", "ssvae": "classification", "gp": "regression"}
+MODEL_TASK = {"mdn": "regression", "ssvae": "classification", "gp": "regression", "gpc": "classification"}
 
 AcquisitionMethod = Literal[
-    "random", "variance", "variance-hessian", "BALD", "bqbc", "mdn-bald", "entropy", "vote-entropy"
+    "random", "variance", "variance-hessian", "BALD", "bqbc", "mdn-bald", "entropy", "vote-entropy", "ssvae-bald"
 ]
 # Which acquisition functions are defined for which task.
 ACQUISITION_METHODS = {
     "regression": ("random", "variance", "variance-hessian", "BALD", "bqbc", "mdn-bald"),
-    "classification": ("random", "entropy", "BALD", "vote-entropy"),
+    "classification": ("random", "entropy", "BALD", "vote-entropy", "ssvae-bald"),
 }
 # Methods that measure disagreement between posterior samples.  They use NUTS
 # hyperparameter samples by default (inference="auto").
 DISAGREEMENT_METHODS = {"BALD", "bqbc", "vote-entropy"}
-# Methods whose acquisition model is an ensemble of MDNs (using ExperimentConfig.mdn)
-# instead of a GP.
-ENSEMBLE_METHODS = {"mdn-bald"}
+# Methods whose acquisition model is an ensemble of successor-type models instead of a
+# GP; the value is the ExperimentConfig field holding the members' settings.
+ENSEMBLE_MODEL = {"mdn-bald": "mdn", "ssvae-bald": "ssvae"}
+ENSEMBLE_METHODS = set(ENSEMBLE_MODEL)
+# GP input features: "pca" = PCA of the pool when input_dim > pca_dim (else the raw
+# inputs), "vae" = latent means of an unsupervised VAE trained on the pool, read from
+# <data_dir>/features/<dataset>_vae.npz (made by scripts/train_vae_features.py).
+FeatureKind = Literal["pca", "vae"]
 
 
 @dataclass
@@ -92,12 +99,21 @@ class AcquisitionConfig:
     chunk_size: int = 2048  # candidates scored per batch; not part of the id
     ensemble_size: int = 5  # mdn-bald: number of MDNs in the acquisition ensemble
     ensemble_mc_samples: int = 128  # mdn-bald: Monte Carlo samples per member for BALD
+    features: FeatureKind = "pca"  # GP input features (see FeatureKind)
+    # Classification GP.  "legacy": per-class kernels plus a learned noise on top of the
+    # Dirichlet label noise (MAP) -- with few labels MAP can explain every label as
+    # noise and predict one class everywhere.  "shared": the standard Dirichlet GP (no
+    # extra noise) with one kernel for all classes and a lengthscale prior; MAP only.
+    # "legacy" reproduces the orders made before this option.
+    dirichlet: Literal["legacy", "shared"] = "legacy"
 
     def __post_init__(self) -> None:
         if self.warm_start < 1 or self.k < 1 or self.nuts_refit_every < 1:
             raise ValueError("acquisition.warm_start, k and nuts_refit_every must be >= 1.")
         if self.max_budget < self.warm_start:
             raise ValueError("acquisition.max_budget must be >= acquisition.warm_start.")
+        if self.dirichlet == "shared" and self.resolved_inference() == "nuts":
+            raise ValueError("acquisition.dirichlet='shared' is implemented for MAP inference only.")
 
     def resolved_inference(self) -> str:
         if self.inference != "auto":
@@ -109,12 +125,20 @@ class AcquisitionConfig:
         if self.method == "random":
             return {"method": "random", "warm_start": self.warm_start}
         if self.method in ENSEMBLE_METHODS:
-            # The ensemble's MDN settings are added by ExperimentConfig.acquisition_id().
-            keys = ("method", "warm_start", "k", "ensemble_size", "ensemble_mc_samples")
+            # The members' settings are added by ExperimentConfig.acquisition_id().
+            keys = ("method", "warm_start", "k", "ensemble_size")
+            if self.method == "mdn-bald":
+                keys += ("ensemble_mc_samples",)  # ssvae-bald computes BALD exactly
             return {key: getattr(self, key) for key in keys}
         d = asdict(self)
         d.pop("ensemble_size")
         d.pop("ensemble_mc_samples")
+        if self.dirichlet == "legacy":
+            d.pop("dirichlet")  # the old behaviour; keeps ids from before the option
+        if self.features == "pca":
+            d.pop("features")  # the default; keeps ids from before the option existed
+        else:
+            d.pop("pca_dim")  # the VAE file's hash is added by ExperimentConfig
         for key in ("max_budget", "chunk_size", "inference"):
             d.pop(key)
         d["inference"] = self.resolved_inference()
@@ -172,6 +196,21 @@ class SSVAEHyperparams:
     unlabeled_batch_size: int = 256
     classification_weight: float = 1.0  # alpha
     weight_decay: float = 0.0
+    # Regularization against overfitting the labeled set (defaults = the original model):
+    classifier_dropout: float = 0.0  # dropout in q(y|x)
+    # Passes over the labeled set per epoch.  None: a labeled batch accompanies every
+    # unlabeled batch, so each labeled point is reused ~n_unlabeled / n_labeled times
+    # per epoch (about 150x for 100 labels on Fashion-MNIST).
+    labeled_passes: float | None = None
+
+    def identity(self) -> dict:
+        """Hyperparameters for run ids; options left at their defaults are omitted so
+        ids from before they existed stay valid."""
+        d = asdict(self)
+        for key, default in (("classifier_dropout", 0.0), ("labeled_passes", None)):
+            if d[key] == default:
+                d.pop(key)
+        return d
 
 
 @dataclass
@@ -184,12 +223,44 @@ class GPHyperparams:
 
 
 @dataclass
+class GPCHyperparams:
+    """GP classification successor: the acquisition model's Dirichlet GP (RBF, MAP)."""
+
+    features: FeatureKind = "pca"
+    pca_dim: int | None = 32
+    ard: bool = True
+    lr: float = 0.1
+    epochs: int = 100
+    dirichlet: Literal["legacy", "shared"] = "shared"  # see AcquisitionConfig.dirichlet
+    n_samples: int = 256  # latent-function draws for the predictive class probabilities
+
+
+def features_path(data: "DataConfig") -> Path:
+    return Path(data.data_dir) / "features" / f"{data.name}_vae.npz"
+
+
+@lru_cache(maxsize=None)
+def _file_sha(path: str, mtime: float, size: int) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+
+
+def features_sha(data: "DataConfig") -> str:
+    """Content hash of the VAE feature file, so different VAEs never share an id."""
+    path = features_path(data)
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found; run scripts/train_vae_features.py first.")
+    stat = path.stat()
+    return _file_sha(str(path), stat.st_mtime, stat.st_size)
+
+
+@dataclass
 class ExperimentConfig:
     data: DataConfig
     model: ModelName
     mdn: MDNHyperparams = field(default_factory=MDNHyperparams)
     ssvae: SSVAEHyperparams = field(default_factory=SSVAEHyperparams)
     gp: GPHyperparams = field(default_factory=GPHyperparams)
+    gpc: GPCHyperparams = field(default_factory=GPCHyperparams)
     acquisition: AcquisitionConfig = field(default_factory=AcquisitionConfig)
     seed: int = 0
     device: str = "auto"  # not part of the run id
@@ -225,8 +296,22 @@ class ExperimentConfig:
                 f"labels.n_labeled={labels.n_labeled} exceeds acquisition.max_budget={acq.max_budget}."
             )
 
-    def active_hyperparams(self) -> MDNHyperparams | SSVAEHyperparams | GPHyperparams:
-        return {"mdn": self.mdn, "ssvae": self.ssvae, "gp": self.gp}[self.model]
+    def active_hyperparams(self) -> MDNHyperparams | SSVAEHyperparams | GPHyperparams | GPCHyperparams:
+        return {"mdn": self.mdn, "ssvae": self.ssvae, "gp": self.gp, "gpc": self.gpc}[self.model]
+
+    @staticmethod
+    def _hp_identity(hp) -> dict:
+        return hp.identity() if hasattr(hp, "identity") else asdict(hp)
+
+    def _acquisition_extras(self) -> dict:
+        """Settings outside AcquisitionConfig that also determine the acquired order."""
+        acq = self.acquisition
+        if acq.method in ENSEMBLE_MODEL:
+            name = ENSEMBLE_MODEL[acq.method]
+            return {name: self._hp_identity(getattr(self, name))}
+        if acq.method != "random" and acq.features == "vae":
+            return {"features_sha": features_sha(self.data)}
+        return {}
 
     def data_identity(self) -> dict:
         """Everything that determines the pool / test split (labels excluded)."""
@@ -240,20 +325,20 @@ class ExperimentConfig:
         identity = {
             "data": {**self.data_identity(), "labels": asdict(self.data.labels)},
             "model": self.model,
-            "hyperparams": asdict(self.active_hyperparams()),
+            "hyperparams": self._hp_identity(self.active_hyperparams()),
             "seed": self.seed,
         }
+        if self.model == "gpc" and self.gpc.features == "vae":
+            identity["features_sha"] = features_sha(self.data)
         if self.data.labels.strategy == "acquired":
             identity["acquisition"] = self.acquisition.identity()
-            if self.acquisition.method in ENSEMBLE_METHODS:
-                identity["acquisition_mdn"] = asdict(self.mdn)
+            identity.update({f"acquisition_{k}": v for k, v in self._acquisition_extras().items()})
         return identity
 
     def acquisition_id(self) -> str:
         """Hash of everything that determines the acquired order, except the seed."""
         content = {"data": self.data_identity(), "acquisition": self.acquisition.identity()}
-        if self.acquisition.method in ENSEMBLE_METHODS:
-            content["mdn"] = asdict(self.mdn)
+        content.update(self._acquisition_extras())
         canonical = json.dumps(content, sort_keys=True)
         return hashlib.sha256(canonical.encode()).hexdigest()[:12]
 
@@ -273,12 +358,13 @@ class ExperimentConfig:
         for hp in (mdn, ssvae):
             if "hidden_dims" in hp:
                 hp["hidden_dims"] = tuple(hp["hidden_dims"])
-        rest = {k: v for k, v in d.items() if k not in {"data", "mdn", "ssvae", "gp", "acquisition"}}
+        rest = {k: v for k, v in d.items() if k not in {"data", "mdn", "ssvae", "gp", "gpc", "acquisition"}}
         return cls(
             data=DataConfig(**data),
             mdn=MDNHyperparams(**mdn),
             ssvae=SSVAEHyperparams(**ssvae),
             gp=GPHyperparams(**d.get("gp", {})),
+            gpc=GPCHyperparams(**d.get("gpc", {})),
             acquisition=AcquisitionConfig(**d.get("acquisition", {})),
             **rest,
         )

@@ -27,7 +27,7 @@ from torch import nn
 from . import acquired_store, run_store
 from .acquisition import AcquiredDataset, acquire
 from .datasets import DatasetSplit, load_dataset, select_labeled
-from .experiment_config import ExperimentConfig
+from .experiment_config import ExperimentConfig, features_path
 from .models import MODELS
 
 Step = Literal["acquire", "train", "test", "plot"]
@@ -93,7 +93,11 @@ def step_acquire(ctx: RunContext, overwrite: bool = False) -> None:
         print(f'[acquire] Checkpoint saved: {len(order)} points in {directory}', flush=True)
 
     ctx.acquired = acquire(
-        split, cfg.acquisition, cfg.seed, existing=stored, checkpoint=checkpoint, mdn_hp=cfg.mdn
+        split, cfg.acquisition, cfg.seed, existing=stored, checkpoint=checkpoint, mdn_hp=cfg.mdn,
+        ssvae_hp=cfg.ssvae,
+        ssvae_build=MODELS["ssvae"].build_kwargs(cfg.ssvae, split, cfg.data.name) if split.task == "classification" else None,
+        features_file=features_path(cfg.data) if cfg.acquisition.features == "vae" else None,
+        device=ctx.device,
     )
     acquired_store.save_acquired(cfg, ctx.acquired, split)
     print(f"[acquire] Saved {len(ctx.acquired)} acquired points to {directory}")
@@ -124,6 +128,9 @@ def step_train(ctx: RunContext, overwrite: bool = False) -> None:
     hp = cfg.active_hyperparams()
     torch.manual_seed(cfg.seed)  # deterministic weight init
     build_kwargs = spec.build_kwargs(hp, split, cfg.data.name)
+    if cfg.model == "gpc" and hp.features == "vae":
+        path = features_path(cfg.data)
+        build_kwargs.update(features_file=str(path), in_dim=int(np.load(path)["pool"].shape[1]))
     ctx.model = spec.construct(build_kwargs).to(ctx.device)
     ctx.history = spec.train(ctx.model, hp, split, ctx.labeled_idx, cfg.seed, ctx.device)
     ctx.trained_this_session = True

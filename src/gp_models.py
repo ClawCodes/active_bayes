@@ -54,6 +54,11 @@ def _hyper_prior() -> gpytorch.priors.Prior:
     return gpytorch.priors.LogNormalPrior(0.0, math.sqrt(3.0))
 
 
+# Classification, dirichlet="shared": one kernel for all classes, with this prior on
+# the lengthscale (inputs are scaled to [0, 1]: centred on a third of the range).
+SHARED_LENGTHSCALE_PRIOR = (math.log(0.3), 0.5)
+
+
 def dirichlet_targets(y: torch.Tensor, num_classes: int, alpha_epsilon: float = 0.01):
     """Dirichlet label transform (Milios et al.) with a fixed number of classes.
 
@@ -69,9 +74,15 @@ def dirichlet_targets(y: torch.Tensor, num_classes: int, alpha_epsilon: float = 
 
 
 class _ExactGP(gpytorch.models.ExactGP):
-    def __init__(self, x, y, likelihood, num_classes: int | None, ard: bool):
+    def __init__(self, x, y, likelihood, num_classes: int | None, ard: bool, shared_kernel: bool = False):
+        """``shared_kernel`` (classification): one set of kernel hyperparameters for every
+        class, with the SHARED_LENGTHSCALE_PRIOR; otherwise one set per class."""
         super().__init__(x, y, likelihood)
         batch = torch.Size([num_classes]) if num_classes else torch.Size()
+        self._shared_batch = batch if (num_classes and shared_kernel) else None
+        kernel_batch = torch.Size() if self._shared_batch else batch
+        lengthscale_prior = (gpytorch.priors.LogNormalPrior(*SHARED_LENGTHSCALE_PRIOR) if self._shared_batch
+                             else _hyper_prior())
         if num_classes:
             # Dirichlet targets have a non-zero (negative) mean, so learn a constant per class.
             self.mean_module = gpytorch.means.ConstantMean(batch_shape=batch)
@@ -80,15 +91,18 @@ class _ExactGP(gpytorch.models.ExactGP):
         self.covar_module = gpytorch.kernels.ScaleKernel(
             gpytorch.kernels.RBFKernel(
                 ard_num_dims=x.shape[-1] if ard else None,
-                batch_shape=batch,
-                lengthscale_prior=_hyper_prior(),
+                batch_shape=kernel_batch,
+                lengthscale_prior=lengthscale_prior,
             ),
-            batch_shape=batch,
+            batch_shape=kernel_batch,
             outputscale_prior=_hyper_prior(),
         )
 
     def forward(self, x):
-        return gpytorch.distributions.MultivariateNormal(self.mean_module(x), self.covar_module(x))
+        covar = self.covar_module(x)
+        if self._shared_batch:
+            covar = covar.expand(*self._shared_batch, *covar.shape[-2:])
+        return gpytorch.distributions.MultivariateNormal(self.mean_module(x), covar)
 
 
 class AcquisitionGP:
@@ -111,8 +125,10 @@ class AcquisitionGP:
         nuts_samples: int = 16,
         nuts_warmup: int = 100,
         nuts_chains: int = 1,
+        dirichlet: str = "legacy",
     ):
         self.task = task
+        self.dirichlet = dirichlet
         self.num_classes = num_classes if task == "classification" else None
         self.inference = inference
         self.ard = ard
@@ -138,11 +154,12 @@ class AcquisitionGP:
             targets, noise = dirichlet_targets(y, self.num_classes)
             likelihood = gpytorch.likelihoods.FixedNoiseGaussianLikelihood(
                 noise=noise,
-                # The extra learned noise has no prior, so it is only used for MAP.
-                learn_additional_noise=self.inference == "map",
+                # The extra learned noise has no prior, so it is only used for MAP ("legacy").
+                learn_additional_noise=self.inference == "map" and self.dirichlet == "legacy",
                 batch_shape=torch.Size([self.num_classes]),
             )
-        model = _ExactGP(x, targets, likelihood, self.num_classes, self.ard).to(x.dtype)
+        shared = self.task == "classification" and self.dirichlet == "shared"
+        model = _ExactGP(x, targets, likelihood, self.num_classes, self.ard, shared_kernel=shared).to(x.dtype)
         return model, targets
 
     def fit(self, x: torch.Tensor, y: torch.Tensor, run_nuts: bool = True) -> None:

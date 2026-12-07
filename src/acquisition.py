@@ -28,13 +28,13 @@ import numpy as np
 import pyro
 import torch
 from linear_operator.utils.warnings import NumericalWarning
-from sklearn.decomposition import PCA
 
+from . import mdn_ensemble, ssvae_ensemble
 from .acquisition_functions import finalize, score
 from .datasets import DatasetSplit, uniform_acquisition_order
-from .experiment_config import ENSEMBLE_METHODS, AcquisitionConfig, MDNHyperparams
+from .experiment_config import ENSEMBLE_METHODS, AcquisitionConfig, MDNHyperparams, SSVAEHyperparams
+from .features import feature_maps
 from .gp_models import AcquisitionGP
-from .mdn_ensemble import bald_scores, fit_ensemble
 
 
 @dataclass
@@ -70,18 +70,14 @@ class AcquiredDataset:
         )
 
 
-def gp_features(split: DatasetSplit, cfg: AcquisitionConfig, seed: int) -> torch.Tensor:
-    """GP input space: optional PCA of the pool, then min-max scaling to [0, 1].
+def gp_features(split: DatasetSplit, cfg: AcquisitionConfig, seed: int, features_file=None) -> torch.Tensor:
+    """GP input space for the pool: PCA (or raw) inputs or VAE latents, scaled to [0, 1].
 
     Only pool inputs are used (they are unlabeled data, available before any
-    label is revealed); the test set is never touched.
+    label is revealed); see ``features.feature_maps``.
     """
-    x = split.x_pool.astype(np.float64)
-    if cfg.pca_dim is not None and x.shape[1] > cfg.pca_dim:
-        x = PCA(n_components=cfg.pca_dim, random_state=seed).fit_transform(x)
-    lo, hi = x.min(axis=0), x.max(axis=0)
-    span = np.where(hi > lo, hi - lo, 1.0)
-    return torch.as_tensor((x - lo) / span, dtype=torch.float64)
+    pool, _ = feature_maps(split, cfg.features, cfg.pca_dim, seed, features_file)
+    return torch.as_tensor(pool, dtype=torch.float64)
 
 
 def _step_seed(seed: int, step: int) -> int:
@@ -96,6 +92,10 @@ def acquire(
     verbose: bool = True,
     checkpoint: Callable[[AcquiredDataset], None] | None = None,
     mdn_hp: MDNHyperparams | None = None,
+    ssvae_hp: SSVAEHyperparams | None = None,
+    ssvae_build: dict | None = None,
+    features_file=None,
+    device: torch.device | str = "cpu",
 ) -> AcquiredDataset:
     """Acquire up to ``cfg.max_budget`` points, extending ``existing`` if given.
 
@@ -103,9 +103,12 @@ def acquire(
     step (MAP, ensemble) or every NUTS refit boundary (NUTS), so a crashed run can
     resume and make the same choices as an uninterrupted one.
 
-    ``mdn_hp`` configures the ensemble members for ``mdn-bald`` (required there).
-    The ensemble is retrained from scratch every step on the raw inputs (each MDN
-    standardizes its own data), so resumed runs also match uninterrupted ones.
+    ``mdn_hp`` configures the ensemble members for ``mdn-bald``, and ``ssvae_hp`` /
+    ``ssvae_build`` (hyperparameters and constructor kwargs) those for ``ssvae-bald``.
+    Ensembles are retrained from scratch every step on the raw inputs, so resumed
+    runs also match uninterrupted ones.  SSVAE members train on ``device``; the GP
+    always runs on the CPU.  ``features_file`` is the VAE feature file when
+    ``cfg.features == "vae"``.
     """
     n_pool = len(split.x_pool)
     budget = min(cfg.max_budget, n_pool)
@@ -123,8 +126,10 @@ def acquire(
         return acquired
 
     use_ensemble = cfg.method in ENSEMBLE_METHODS
-    if use_ensemble and mdn_hp is None:
-        raise ValueError(f"Acquisition '{cfg.method}' needs the MDN settings (mdn_hp).")
+    if cfg.method == "mdn-bald" and mdn_hp is None:
+        raise ValueError("Acquisition 'mdn-bald' needs the MDN settings (mdn_hp).")
+    if cfg.method == "ssvae-bald" and (ssvae_hp is None or ssvae_build is None):
+        raise ValueError("Acquisition 'ssvae-bald' needs the SSVAE settings (ssvae_hp, ssvae_build).")
 
     if (not use_ensemble and existing is not None and cfg.resolved_inference() == 'nuts'
             and int(existing.step.max()) % cfg.nuts_refit_every != 0):
@@ -133,12 +138,19 @@ def acquire(
     if checkpoint is not None and existing is None:
         checkpoint(acquired)
 
-    x_all = gp_features(split, cfg, seed)
-    y_all = torch.as_tensor(split.y_pool)
-    if split.task == "regression":
-        y_all = y_all.to(torch.float64)
+    if use_ensemble:
+        x_all = y_all = None
+        if cfg.method == "ssvae-bald":
+            x_dev = torch.as_tensor(split.x_pool, device=device)
+            y_dev = torch.as_tensor(split.y_pool, device=device)
+    else:
+        x_all = gp_features(split, cfg, seed, features_file)
+        y_all = torch.as_tensor(split.y_pool)
+        if split.task == "regression":
+            y_all = y_all.to(torch.float64)
 
-    inference = f"ensemble of {cfg.ensemble_size} MDNs" if use_ensemble else cfg.resolved_inference()
+    member = {"mdn-bald": "MDNs", "ssvae-bald": "SSVAEs"}.get(cfg.method)
+    inference = f"ensemble of {cfg.ensemble_size} {member}" if use_ensemble else cfg.resolved_inference()
     gp = None if use_ensemble else AcquisitionGP(
         task=split.task,
         num_classes=split.num_classes,
@@ -149,6 +161,7 @@ def acquire(
         nuts_samples=cfg.nuts_samples,
         nuts_warmup=cfg.nuts_warmup,
         nuts_chains=cfg.nuts_chains,
+        dirichlet=cfg.dirichlet,
     )
 
     labeled_mask = np.zeros(n_pool, dtype=bool)
@@ -158,7 +171,8 @@ def acquire(
     if verbose:
         print(
             f"[acquire] {cfg.method} ({inference}) on {split.name}: "
-            f"{len(acquired)} -> {budget} labeled, pool={n_pool}, gp_dim={x_all.shape[1]}"
+            f"{len(acquired)} -> {budget} labeled, pool={n_pool}"
+            + ("" if x_all is None else f", gp_dim={x_all.shape[1]}")
         )
 
     while len(acquired) < budget:
@@ -168,20 +182,28 @@ def acquire(
         generator = torch.Generator().manual_seed(step_seed)
 
         candidates = np.flatnonzero(~labeled_mask)
-        if use_ensemble:
+        if cfg.method == "mdn-bald":
             idx = acquired.pool_index
-            members = fit_ensemble(split.x_pool[idx], split.y_pool[idx], mdn_hp, cfg.ensemble_size, step_seed)
+            members = mdn_ensemble.fit_ensemble(split.x_pool[idx], split.y_pool[idx], mdn_hp, cfg.ensemble_size, step_seed)
             scores = torch.cat(
                 [
-                    bald_scores(members, split.x_pool[candidates[i : i + cfg.chunk_size]], cfg.ensemble_mc_samples, generator)
+                    mdn_ensemble.bald_scores(
+                        members, split.x_pool[candidates[i : i + cfg.chunk_size]], cfg.ensemble_mc_samples, generator
+                    )
                     for i in range(0, len(candidates), cfg.chunk_size)
                 ]
             )
-            if not torch.isfinite(scores).all():
-                raise RuntimeError(
-                    f'Acquisition stopped at step {step} with {len(acquired)} labels because the '
-                    f'ensemble gave non-finite BALD scores. The last completed checkpoint is retained.'
-                )
+        elif cfg.method == "ssvae-bald":
+            members = ssvae_ensemble.fit_ensemble(
+                x_dev, y_dev, acquired.pool_index, ssvae_hp, ssvae_build, cfg.ensemble_size, step_seed
+            )
+            cand_dev = torch.as_tensor(candidates, device=device)
+            scores = torch.cat(
+                [
+                    ssvae_ensemble.bald_scores(members, x_dev[cand_dev[i : i + cfg.chunk_size]])
+                    for i in range(0, len(candidates), cfg.chunk_size)
+                ]
+            )
         else:
             labeled = torch.as_tensor(acquired.pool_index)
             x_l, y_l = x_all[labeled], y_all[labeled]
@@ -204,6 +226,11 @@ def acquire(
                     f'Acquisition stopped at step {step} with {len(acquired)} labels because '
                     f'the GP calculation was unreliable: {exc}. The last completed checkpoint is retained.'
                 ) from exc
+        if use_ensemble and not torch.isfinite(scores).all():
+            raise RuntimeError(
+                f'Acquisition stopped at step {step} with {len(acquired)} labels because the '
+                f'ensemble gave non-finite BALD scores. The last completed checkpoint is retained.'
+            )
         k = min(cfg.k, budget - len(acquired))
         top = torch.topk(scores, k)
         chosen = candidates[top.indices.numpy()]

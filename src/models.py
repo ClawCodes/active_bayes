@@ -13,8 +13,9 @@ import gpytorch
 
 from . import mdn as mdn_module
 from .datasets import DatasetSplit
-from .experiment_config import GPHyperparams, MDNHyperparams, SSVAEHyperparams
-from .gp_models import _ExactGP, _exact
+from .experiment_config import GPCHyperparams, GPHyperparams, MDNHyperparams, SSVAEHyperparams
+from .features import feature_maps
+from .gp_models import _ExactGP, _exact, dirichlet_targets
 from .ssvae import SSVAE, SSVAEConfig
 from .ssvae_training import evaluate_ssvae, fit_ssvae
 
@@ -86,6 +87,7 @@ def _ssvae_build_kwargs(hp: SSVAEHyperparams, split: DatasetSplit, dataset_name:
             latent_dim=hp.latent_dim,
             hidden_dims=tuple(hp.hidden_dims),
             likelihood=likelihood,
+            classifier_dropout=hp.classifier_dropout,
         )
     )
 
@@ -222,8 +224,111 @@ def _gp_evaluate(model: GPSuccessor, split: DatasetSplit, device) -> dict:
     return {"nll": model.nll(split.x_test, split.y_test), "rmse": model.rmse(split.x_test, split.y_test)}
 
 
+# ----------------------------------------------------------------------------- GP classifier
+
+
+class GPCSuccessor(nn.Module):
+    """Dirichlet GP classifier (Milios et al.), the acquisition GP used as a successor.
+
+    One exact GP per class on Dirichlet-transformed labels, RBF (ARD) kernel,
+    hyperparameters fit by MAP.  ``dirichlet="shared"`` (default) uses one kernel for
+    all classes and no extra learned noise, which stays sensible with few labels.  Inputs are the GP features (PCA / raw inputs or
+    VAE latents, see ``features.feature_maps``); test features are recomputed from
+    the same settings at evaluation.  Class probabilities average the softmax of
+    ``n_samples`` latent-function draws.  The labeled features and labels are
+    buffers, so the model reloads from its state_dict.
+    """
+
+    def __init__(self, in_dim: int, num_classes: int, ard: bool = True, features: str = "pca",
+                 pca_dim: int | None = 32, features_file: str | None = None, n_samples: int = 256,
+                 dirichlet: str = "shared"):
+        super().__init__()
+        self.num_classes, self.features, self.pca_dim = num_classes, features, pca_dim
+        self.features_file, self.n_samples = features_file, n_samples
+        self.register_buffer("train_x", torch.zeros(1, in_dim, dtype=torch.float64))  # scaled features
+        self.register_buffer("train_y", torch.zeros(1, dtype=torch.long))
+        self.register_buffer("feature_seed", torch.zeros((), dtype=torch.long))  # PCA random_state
+        targets, noise = dirichlet_targets(self.train_y, num_classes)
+        likelihood = gpytorch.likelihoods.FixedNoiseGaussianLikelihood(
+            noise=noise, learn_additional_noise=dirichlet == "legacy", batch_shape=torch.Size([num_classes])
+        )
+        self.gp = _ExactGP(self.train_x, targets, likelihood, num_classes, ard,
+                           shared_kernel=dirichlet == "shared").to(torch.float64)
+
+    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
+        # The number of training points is only known after training: resize first.
+        for name in ("train_x", "train_y"):
+            if prefix + name in state_dict:
+                setattr(self, name, torch.empty_like(state_dict[prefix + name]))
+        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)
+
+    def _sync(self) -> torch.Tensor:
+        targets, noise = dirichlet_targets(self.train_y, self.num_classes)
+        self.gp.likelihood.noise = noise
+        self.gp.set_train_data(self.train_x, targets, strict=False)
+        return targets
+
+    def test_features(self, split: DatasetSplit) -> np.ndarray:
+        _, test = feature_maps(split, self.features, self.pca_dim, int(self.feature_seed), self.features_file)
+        return test
+
+    @torch.no_grad()
+    def predict_proba(self, x: np.ndarray, batch_size: int = 2048) -> torch.Tensor:
+        self._sync()
+        self.gp.eval()
+        generator = torch.Generator().manual_seed(0)
+        out = []
+        with _exact():
+            for i in range(0, len(x), batch_size):
+                dist = self.gp(torch.as_tensor(x[i:i + batch_size], dtype=torch.float64, device=self.train_x.device))
+                mean, std = dist.mean, dist.variance.clamp_min(1e-12).sqrt()  # (C, n)
+                eps = torch.randn((self.n_samples, *mean.shape), generator=generator, dtype=mean.dtype).to(mean.device)
+                out.append(torch.softmax(mean + std * eps, dim=1).mean(0).T)  # (n, C)
+        return torch.cat(out)
+
+
+def _gpc_build_kwargs(hp: GPCHyperparams, split: DatasetSplit, dataset_name: str) -> dict:
+    # For "vae" the pipeline fills in in_dim and features_file from the feature file.
+    d = split.input_dim
+    in_dim = None if hp.features == "vae" else (hp.pca_dim if hp.pca_dim is not None and d > hp.pca_dim else d)
+    return {"in_dim": in_dim, "num_classes": split.num_classes, "ard": hp.ard, "features": hp.features,
+            "pca_dim": hp.pca_dim, "features_file": None, "n_samples": hp.n_samples, "dirichlet": hp.dirichlet}
+
+
+def _gpc_train(model: GPCSuccessor, hp: GPCHyperparams, split: DatasetSplit, labeled_idx: np.ndarray, seed: int, device) -> dict:
+    pool, _ = feature_maps(split, hp.features, hp.pca_dim, seed, model.features_file)
+    model.feature_seed = torch.tensor(seed)
+    model.train_x = torch.as_tensor(pool[labeled_idx], dtype=torch.float64, device=device)
+    model.train_y = torch.as_tensor(split.y_pool[labeled_idx], dtype=torch.long, device=device)
+    targets = model._sync()
+    gp = model.gp
+    gp.train()
+    gp.likelihood.train()
+    optimizer = torch.optim.Adam(gp.parameters(), lr=hp.lr)
+    mll = gpytorch.mlls.ExactMarginalLogLikelihood(gp.likelihood, gp)
+    losses = []
+    with _exact():
+        for _ in range(hp.epochs):
+            optimizer.zero_grad()
+            loss = -mll(gp(model.train_x), targets).sum()  # sum over the per-class GPs
+            loss.backward()
+            optimizer.step()
+            losses.append(loss.item())
+    return {"train_neg_mll": losses}
+
+
+def _gpc_evaluate(model: GPCSuccessor, split: DatasetSplit, device) -> dict:
+    probs = model.predict_proba(model.test_features(split))
+    y = torch.as_tensor(split.y_test, dtype=torch.long, device=probs.device)
+    return {
+        "accuracy": (probs.argmax(-1) == y).double().mean().item(),
+        "nll": -probs[torch.arange(len(y)), y].clamp_min(1e-12).log().mean().item(),
+    }
+
+
 MODELS: dict[str, ModelSpec] = {
     "mdn": ModelSpec(_mdn_build_kwargs, _mdn_construct, _mdn_train, _mdn_evaluate),
     "ssvae": ModelSpec(_ssvae_build_kwargs, _ssvae_construct, _ssvae_train, _ssvae_evaluate),
     "gp": ModelSpec(_gp_build_kwargs, lambda kw: GPSuccessor(**kw), _gp_train, _gp_evaluate),
+    "gpc": ModelSpec(_gpc_build_kwargs, lambda kw: GPCSuccessor(**kw), _gpc_train, _gpc_evaluate),
 }

@@ -38,6 +38,7 @@ class SSVAEConfig:
     latent_dim: int = 16
     hidden_dims: tuple[int, ...] = (256, 256)
     likelihood: Likelihood = "gaussian"
+    classifier_dropout: float = 0.0  # dropout after each hidden layer of q(y|x) only
 
 
 @dataclass
@@ -48,12 +49,14 @@ class Reconstruction:
     log_variance: Tensor | None = None
 
 
-def _mlp(input_dim: int, hidden_dims: tuple[int, ...], output_dim: int) -> nn.Sequential:
+def _mlp(input_dim: int, hidden_dims: tuple[int, ...], output_dim: int, dropout: float = 0.0) -> nn.Sequential:
     """Build a small, dataset-independent fully connected network."""
     layers: list[nn.Module] = []
     current_dim = input_dim
     for hidden_dim in hidden_dims:
         layers.extend((nn.Linear(current_dim, hidden_dim), nn.SiLU()))
+        if dropout > 0:  # no layer at 0, so state_dict keys match models saved before the option
+            layers.append(nn.Dropout(dropout))
         current_dim = hidden_dim
     layers.append(nn.Linear(current_dim, output_dim))
     return nn.Sequential(*layers)
@@ -81,7 +84,7 @@ class SSVAE(nn.Module):
             raise ValueError("hidden_dims must contain one or more positive dimensions.")
 
         self.config = config
-        self.classifier = _mlp(config.input_dim, config.hidden_dims, config.num_classes)
+        self.classifier = _mlp(config.input_dim, config.hidden_dims, config.num_classes, config.classifier_dropout)
         self.encoder = _mlp(
             config.input_dim + config.num_classes,
             config.hidden_dims,

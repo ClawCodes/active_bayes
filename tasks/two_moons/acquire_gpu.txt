@@ -1,0 +1,5 @@
+{"tag": {"stage": "acquire", "dataset": "two_moons", "seed": 0, "acquirer": "ssvae-bald"}, "argv": ["--config", "configs/cls_two_moons_transfer.yaml", "--seed", "0", "--acquisition.method", "ssvae-bald", "--steps", "[acquire]"]}
+{"tag": {"stage": "acquire", "dataset": "two_moons", "seed": 1, "acquirer": "ssvae-bald"}, "argv": ["--config", "configs/cls_two_moons_transfer.yaml", "--seed", "1", "--acquisition.method", "ssvae-bald", "--steps", "[acquire]"]}
+{"tag": {"stage": "acquire", "dataset": "two_moons", "seed": 2, "acquirer": "ssvae-bald"}, "argv": ["--config", "configs/cls_two_moons_transfer.yaml", "--seed", "2", "--acquisition.method", "ssvae-bald", "--steps", "[acquire]"]}
+{"tag": {"stage": "acquire", "dataset": "two_moons", "seed": 3, "acquirer": "ssvae-bald"}, "argv": ["--config", "configs/cls_two_moons_transfer.yaml", "--seed", "3", "--acquisition.method", "ssvae-bald", "--steps", "[acquire]"]}
+{"tag": {"stage": "acquire", "dataset": "two_moons", "seed": 4, "acquirer": "ssvae-bald"}, "argv": ["--config", "configs/cls_two_moons_transfer.yaml", "--seed", "4", "--acquisition.method", "ssvae-bald", "--steps", "[acquire]"]}

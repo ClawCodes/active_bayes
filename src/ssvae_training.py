@@ -31,13 +31,21 @@ def fit_ssvae(
     hp: SSVAEHyperparams,
     seed: int | None = None,
     verbose: bool = True,
+    on_epoch_end=None,
 ) -> dict[str, list[float]]:
     """Optimize the M2 objective with Adam.
 
     One epoch is a full pass over the unlabeled data (or over the labeled data
-    if there is none).  Each step pairs one unlabeled batch with one labeled
-    batch (the labeled set is cycled) and minimizes
+    if there is none).  By default each step pairs one unlabeled batch with one
+    labeled batch (the labeled set is cycled) and minimizes
     ``labeled_loss + unlabeled_loss``, both of which are per-item batch means.
+
+    With ``hp.labeled_passes`` set, only enough steps to pass over the labeled set
+    that many times per epoch include a labeled batch (spread evenly through the
+    epoch); the other steps use the unlabeled loss alone.  This limits how often
+    each labeled point is reused, which otherwise grows with the pool size.
+
+    ``on_epoch_end(epoch, model)`` is called after every epoch (for diagnostics).
     """
     if seed is not None:
         torch.manual_seed(seed)
@@ -58,11 +66,22 @@ def fit_ssvae(
         else:
             n_steps = math.ceil(n_l / hp.labeled_batch_size)
 
+        if hp.labeled_passes is None or n_u == 0:
+            n_labeled_steps = n_steps
+        else:
+            n_labeled_steps = min(n_steps, max(1, math.ceil(hp.labeled_passes * n_l / hp.labeled_batch_size)))
+
         sums = {k: 0.0 for k in history}
         for step in range(n_steps):
-            l_idx = next(labeled_batches)
-            labeled = model.labeled_loss(x_labeled[l_idx], y_labeled[l_idx], hp.classification_weight)
-            loss = labeled["loss"]
+            # Exactly n_labeled_steps of the n_steps include a labeled batch, evenly spaced.
+            if ((step + 1) * n_labeled_steps) // n_steps > (step * n_labeled_steps) // n_steps:
+                l_idx = next(labeled_batches)
+                labeled = model.labeled_loss(x_labeled[l_idx], y_labeled[l_idx], hp.classification_weight)
+                loss = labeled["loss"]
+                sums["labeled_loss"] += labeled["loss"].item()
+                sums["classification"] += labeled["classification"].item()
+            else:
+                loss = torch.zeros((), device=device)
             unlabeled_value = 0.0
             if n_u > 0:
                 u_idx = u_perm[step * hp.unlabeled_batch_size:(step + 1) * hp.unlabeled_batch_size]
@@ -75,12 +94,12 @@ def fit_ssvae(
             optimizer.step()
 
             sums["loss"] += loss.item()
-            sums["labeled_loss"] += labeled["loss"].item()
             sums["unlabeled_loss"] += unlabeled_value
-            sums["classification"] += labeled["classification"].item()
 
         for k in history:
-            history[k].append(sums[k] / n_steps)
+            history[k].append(sums[k] / (n_labeled_steps if k in ("labeled_loss", "classification") else n_steps))
+        if on_epoch_end is not None:
+            on_epoch_end(epoch, model)
 
         if verbose and (epoch % max(1, hp.epochs // 10) == 0 or epoch == hp.epochs - 1):
             print(
