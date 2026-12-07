@@ -10,8 +10,11 @@ Locally, run a whole file with a few processes in parallel:
     uv run python scripts/run_task.py tasks/two_moons/acquire_cpu.txt --all --workers 4
 
 A train task whose acquisition is missing or too short fails (exit code 3)
-instead of silently starting the acquisition itself.  Torch threads follow
-SLURM_CPUS_PER_TASK when it is set.
+instead of silently starting the acquisition itself.
+
+Threads: a single task uses all CPUs it is given (SLURM_CPUS_PER_TASK under
+Slurm).  With --all, each of the --workers processes gets an equal share of the
+CPUs available to this process (its Slurm allocation, not the whole node).
 """
 
 from __future__ import annotations
@@ -42,14 +45,22 @@ def config_from_argv(argv: list[str]):
     return ExperimentConfig.from_dict(args), steps
 
 
+def available_cpus() -> int:
+    """CPUs this process may use: the Slurm allocation / affinity mask, not the node."""
+    if hasattr(os, "sched_getaffinity"):
+        return len(os.sched_getaffinity(0))
+    return os.cpu_count() or 1
+
+
 def run_one(task: dict) -> None:
     import torch
 
     from src import acquired_store
     from src.pipeline import main as pipeline_main
 
-    if os.environ.get("SLURM_CPUS_PER_TASK"):
-        torch.set_num_threads(int(os.environ["SLURM_CPUS_PER_TASK"]))
+    threads = os.environ.get("TASK_THREADS") or os.environ.get("SLURM_CPUS_PER_TASK")
+    if threads:
+        torch.set_num_threads(int(threads))
     print(f"[task] {json.dumps(task['tag'])}", flush=True)
     cfg, steps = config_from_argv(task["argv"])
     if "train" in steps and "acquire" not in steps and cfg.data.labels.strategy == "acquired":
@@ -78,7 +89,8 @@ def main():
 
     log_dir = Path("logs") / Path(args.tasks).parent.name / Path(args.tasks).stem
     log_dir.mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "OMP_NUM_THREADS": str(max(1, (os.cpu_count() or 4) // args.workers))}
+    share = str(max(1, available_cpus() // args.workers))
+    env = {**os.environ, "OMP_NUM_THREADS": share, "TASK_THREADS": share}
 
     def launch(i: int) -> int:
         with open(log_dir / f"{i}.log", "w") as log:
