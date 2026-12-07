@@ -36,8 +36,8 @@ requires-dist = [
     { name = "pyro-ppl", specifier = ">=1.9.2" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "scikit-optimize", specifier = ">=0.10.2" },
-    { name = "torch", specifier = ">=2.14.1" },
-    { name = "torchvision", specifier = ">=0.29.2" },
+    { name = "torch", specifier = ">=2.11.0" },
+    { name = "torchvision", specifier = ">=0.26.0" },
     { name = "ucimlrepo", specifier = ">=0.0.7" },
 ]
 

@@ -231,3 +231,5 @@ __marimo__/
 runs/
 acquired/
 /data/
+.tools/
+.uv-cache/

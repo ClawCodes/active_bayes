@@ -88,8 +88,9 @@ def step_acquire(ctx: RunContext, overwrite: bool = False) -> None:
     if stored is not None:
         print(f"[acquire] Resuming from {len(stored)} stored points in {directory}.")
 
-    def checkpoint(acquired: AcquiredDataset) -> None:
-        acquired_store.save_acquired(cfg, acquired, split)
+    def checkpoint(order: AcquiredDataset) -> None:
+        acquired_store.save_acquired(cfg, order, split)
+        print(f'[acquire] Checkpoint saved: {len(order)} points in {directory}', flush=True)
 
     ctx.acquired = acquire(
         split, cfg.acquisition, cfg.seed, existing=stored, checkpoint=checkpoint, mdn_hp=cfg.mdn

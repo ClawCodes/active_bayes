@@ -20,12 +20,14 @@ every other method with the same seed.
 from __future__ import annotations
 
 import time
+import warnings
 from dataclasses import dataclass
 from typing import Callable
 
 import numpy as np
 import pyro
 import torch
+from linear_operator.utils.warnings import NumericalWarning
 from sklearn.decomposition import PCA
 
 from .acquisition_functions import finalize, score
@@ -93,14 +95,13 @@ def acquire(
     existing: AcquiredDataset | None = None,
     verbose: bool = True,
     checkpoint: Callable[[AcquiredDataset], None] | None = None,
-    checkpoint_every: int = 10,
     mdn_hp: MDNHyperparams | None = None,
 ) -> AcquiredDataset:
     """Acquire up to ``cfg.max_budget`` points, extending ``existing`` if given.
 
-    ``checkpoint(acquired)`` is called about every ``checkpoint_every`` steps so a
-    crashed run can resume.  It is only called right before a step that reruns
-    NUTS, so a resumed run makes the same choices as an uninterrupted one.
+    ``checkpoint(acquired)`` is called after the warm start and then after every
+    step (MAP, ensemble) or every NUTS refit boundary (NUTS), so a crashed run can
+    resume and make the same choices as an uninterrupted one.
 
     ``mdn_hp`` configures the ensemble members for ``mdn-bald`` (required there).
     The ensemble is retrained from scratch every step on the raw inputs (each MDN
@@ -125,6 +126,13 @@ def acquire(
     if use_ensemble and mdn_hp is None:
         raise ValueError(f"Acquisition '{cfg.method}' needs the MDN settings (mdn_hp).")
 
+    if (not use_ensemble and existing is not None and cfg.resolved_inference() == 'nuts'
+            and int(existing.step.max()) % cfg.nuts_refit_every != 0):
+        raise ValueError('Cannot extend this NUTS order between refit boundaries: cached hyperparameter samples were not saved.')
+
+    if checkpoint is not None and existing is None:
+        checkpoint(acquired)
+
     x_all = gp_features(split, cfg, seed)
     y_all = torch.as_tensor(split.y_pool)
     if split.task == "regression":
@@ -142,9 +150,6 @@ def acquire(
         nuts_warmup=cfg.nuts_warmup,
         nuts_chains=cfg.nuts_chains,
     )
-
-    refit = cfg.nuts_refit_every
-    save_period = refit * max(1, -(-checkpoint_every // refit))  # multiple of refit, >= checkpoint_every
 
     labeled_mask = np.zeros(n_pool, dtype=bool)
     labeled_mask[acquired.pool_index] = True
@@ -172,25 +177,43 @@ def acquire(
                     for i in range(0, len(candidates), cfg.chunk_size)
                 ]
             )
+            if not torch.isfinite(scores).all():
+                raise RuntimeError(
+                    f'Acquisition stopped at step {step} with {len(acquired)} labels because the '
+                    f'ensemble gave non-finite BALD scores. The last completed checkpoint is retained.'
+                )
         else:
             labeled = torch.as_tensor(acquired.pool_index)
             x_l, y_l = x_all[labeled], y_all[labeled]
             if split.task == "regression":
                 y_l = (y_l - y_l.mean()) / (y_l.std() + 1e-8)  # standardize, as in the partner code
             run_nuts = (step - 1) % cfg.nuts_refit_every == 0
-            gp.fit(x_l, y_l, run_nuts=run_nuts)
-            raw = torch.cat(
-                [
-                    score(cfg.method, gp, x_all[candidates[i : i + cfg.chunk_size]], cfg, generator)
-                    for i in range(0, len(candidates), cfg.chunk_size)
-                ]
-            )
-            scores = finalize(cfg.method, raw, cfg)
+            try:
+                with warnings.catch_warnings():
+                    warnings.filterwarnings('error', message='CG terminated.*', category=NumericalWarning)
+                    gp.fit(x_l, y_l, run_nuts=run_nuts)
+                    raw = torch.cat(
+                        [score(cfg.method, gp, x_all[candidates[i : i + cfg.chunk_size]], cfg, generator)
+                         for i in range(0, len(candidates), cfg.chunk_size)]
+                    )
+                    scores = finalize(cfg.method, raw, cfg)
+                    if not torch.isfinite(raw).all() or not torch.isfinite(scores).all():
+                        raise FloatingPointError('Non-finite acquisition scores')
+            except (NumericalWarning, FloatingPointError) as exc:
+                raise RuntimeError(
+                    f'Acquisition stopped at step {step} with {len(acquired)} labels because '
+                    f'the GP calculation was unreliable: {exc}. The last completed checkpoint is retained.'
+                ) from exc
         k = min(cfg.k, budget - len(acquired))
         top = torch.topk(scores, k)
         chosen = candidates[top.indices.numpy()]
         acquired.append(chosen, step=step, scores=top.values.numpy())
         labeled_mask[chosen] = True
+
+        # A resumed NUTS run must start at a refit boundary: cached posterior
+        # samples from intermediate steps are not stored in the checkpoint.
+        if checkpoint is not None and (inference != 'nuts' or step % cfg.nuts_refit_every == 0):
+            checkpoint(acquired)
 
         if verbose and (step % 10 == 0 or len(acquired) == budget):
             done = len(acquired) - start
@@ -199,8 +222,5 @@ def acquire(
                 f"[acquire]   step {step}: labeled={len(acquired)}/{budget}, "
                 f"last score={top.values[0].item():.4g}, {rate:.2f}s/point"
             )
-        # The next step (step + 1) reruns NUTS when step % nuts_refit_every == 0.
-        if checkpoint is not None and len(acquired) < budget and step % save_period == 0:
-            checkpoint(acquired)
         step += 1
     return acquired
