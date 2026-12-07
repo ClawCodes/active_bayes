@@ -15,25 +15,28 @@ from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 DatasetName = Literal[
-    "heteroscedastic", "multimodal", "energy", "concrete", "two_moons", "fashion_mnist"
+    "homoscedastic", "heteroscedastic", "multimodal", "energy", "concrete", "two_moons", "fashion_mnist"
 ]
-ModelName = Literal["mdn", "ssvae"]
+ModelName = Literal["mdn", "ssvae", "gp"]
 
-REGRESSION_DATASETS = {"heteroscedastic", "multimodal", "energy", "concrete"}
+REGRESSION_DATASETS = {"homoscedastic", "heteroscedastic", "multimodal", "energy", "concrete"}
 CLASSIFICATION_DATASETS = {"two_moons", "fashion_mnist"}
-MODEL_TASK = {"mdn": "regression", "ssvae": "classification"}
+MODEL_TASK = {"mdn": "regression", "ssvae": "classification", "gp": "regression"}
 
 AcquisitionMethod = Literal[
-    "random", "variance", "variance-hessian", "BALD", "bqbc", "entropy", "vote-entropy"
+    "random", "variance", "variance-hessian", "BALD", "bqbc", "mdn-bald", "entropy", "vote-entropy"
 ]
 # Which acquisition functions are defined for which task.
 ACQUISITION_METHODS = {
-    "regression": ("random", "variance", "variance-hessian", "BALD", "bqbc"),
+    "regression": ("random", "variance", "variance-hessian", "BALD", "bqbc", "mdn-bald"),
     "classification": ("random", "entropy", "BALD", "vote-entropy"),
 }
 # Methods that measure disagreement between posterior samples.  They use NUTS
 # hyperparameter samples by default (inference="auto").
 DISAGREEMENT_METHODS = {"BALD", "bqbc", "vote-entropy"}
+# Methods whose acquisition model is an ensemble of MDNs (using ExperimentConfig.mdn)
+# instead of a GP.
+ENSEMBLE_METHODS = {"mdn-bald"}
 
 
 @dataclass
@@ -87,6 +90,8 @@ class AcquisitionConfig:
     hessian_normalize: bool = True  # min-max scale both terms over the candidates before mixing
     pca_dim: int | None = 32  # GP input features: PCA of the pool when input_dim > pca_dim
     chunk_size: int = 2048  # candidates scored per batch; not part of the id
+    ensemble_size: int = 5  # mdn-bald: number of MDNs in the acquisition ensemble
+    ensemble_mc_samples: int = 128  # mdn-bald: Monte Carlo samples per member for BALD
 
     def __post_init__(self) -> None:
         if self.warm_start < 1 or self.k < 1 or self.nuts_refit_every < 1:
@@ -103,7 +108,13 @@ class AcquisitionConfig:
         """Everything that determines the acquisition order (except the data and seed)."""
         if self.method == "random":
             return {"method": "random", "warm_start": self.warm_start}
+        if self.method in ENSEMBLE_METHODS:
+            # The ensemble's MDN settings are added by ExperimentConfig.acquisition_id().
+            keys = ("method", "warm_start", "k", "ensemble_size", "ensemble_mc_samples")
+            return {key: getattr(self, key) for key in keys}
         d = asdict(self)
+        d.pop("ensemble_size")
+        d.pop("ensemble_mc_samples")
         for key in ("max_budget", "chunk_size", "inference"):
             d.pop(key)
         d["inference"] = self.resolved_inference()
@@ -142,6 +153,12 @@ class MDNHyperparams:
     batch_size: int | None = None  # None = full batch
     weight_decay: float = 0.0
     grad_clip: float | None = 5.0
+    # Early stopping: hold out val_fraction of the labeled points, stop when their NLL
+    # has not improved for `patience` epochs (epochs is then the maximum), and retrain
+    # on all labeled points for the best epoch count.
+    early_stopping: bool = False
+    patience: int = 300
+    val_fraction: float = 0.2
 
 
 @dataclass
@@ -158,11 +175,21 @@ class SSVAEHyperparams:
 
 
 @dataclass
+class GPHyperparams:
+    """GP regression successor: exact GP, RBF kernel, one noise level, MAP-fitted (as the acquisition GP)."""
+
+    ard: bool = True
+    lr: float = 0.1
+    epochs: int = 100
+
+
+@dataclass
 class ExperimentConfig:
     data: DataConfig
     model: ModelName
     mdn: MDNHyperparams = field(default_factory=MDNHyperparams)
     ssvae: SSVAEHyperparams = field(default_factory=SSVAEHyperparams)
+    gp: GPHyperparams = field(default_factory=GPHyperparams)
     acquisition: AcquisitionConfig = field(default_factory=AcquisitionConfig)
     seed: int = 0
     device: str = "auto"  # not part of the run id
@@ -198,8 +225,8 @@ class ExperimentConfig:
                 f"labels.n_labeled={labels.n_labeled} exceeds acquisition.max_budget={acq.max_budget}."
             )
 
-    def active_hyperparams(self) -> MDNHyperparams | SSVAEHyperparams:
-        return self.mdn if self.model == "mdn" else self.ssvae
+    def active_hyperparams(self) -> MDNHyperparams | SSVAEHyperparams | GPHyperparams:
+        return {"mdn": self.mdn, "ssvae": self.ssvae, "gp": self.gp}[self.model]
 
     def data_identity(self) -> dict:
         """Everything that determines the pool / test split (labels excluded)."""
@@ -218,13 +245,16 @@ class ExperimentConfig:
         }
         if self.data.labels.strategy == "acquired":
             identity["acquisition"] = self.acquisition.identity()
+            if self.acquisition.method in ENSEMBLE_METHODS:
+                identity["acquisition_mdn"] = asdict(self.mdn)
         return identity
 
     def acquisition_id(self) -> str:
         """Hash of everything that determines the acquired order, except the seed."""
-        canonical = json.dumps(
-            {"data": self.data_identity(), "acquisition": self.acquisition.identity()}, sort_keys=True
-        )
+        content = {"data": self.data_identity(), "acquisition": self.acquisition.identity()}
+        if self.acquisition.method in ENSEMBLE_METHODS:
+            content["mdn"] = asdict(self.mdn)
+        canonical = json.dumps(content, sort_keys=True)
         return hashlib.sha256(canonical.encode()).hexdigest()[:12]
 
     def run_id(self) -> str:
@@ -243,11 +273,12 @@ class ExperimentConfig:
         for hp in (mdn, ssvae):
             if "hidden_dims" in hp:
                 hp["hidden_dims"] = tuple(hp["hidden_dims"])
-        rest = {k: v for k, v in d.items() if k not in {"data", "mdn", "ssvae", "acquisition"}}
+        rest = {k: v for k, v in d.items() if k not in {"data", "mdn", "ssvae", "gp", "acquisition"}}
         return cls(
             data=DataConfig(**data),
             mdn=MDNHyperparams(**mdn),
             ssvae=SSVAEHyperparams(**ssvae),
+            gp=GPHyperparams(**d.get("gp", {})),
             acquisition=AcquisitionConfig(**d.get("acquisition", {})),
             **rest,
         )

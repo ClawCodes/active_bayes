@@ -50,6 +50,16 @@ def save_figure(fig: plt.Figure, output_path: Path) -> None:
     print(f"Saved {output_path}")
 
 
+def make_homoscedastic_regression(
+    n_samples: int, rng: np.random.Generator, noise_std: float = 0.15
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Generate y = sin(3x) + epsilon with constant noise (the GP's own assumptions)."""
+    x = rng.uniform(-1.0, 1.0, size=n_samples)
+    mean = np.sin(3.0 * x)
+    y = mean + rng.normal(0.0, noise_std, size=n_samples)
+    return x, y, mean, np.full(n_samples, noise_std)
+
+
 def make_heteroscedastic_regression(
     n_samples: int, rng: np.random.Generator
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:

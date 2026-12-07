@@ -209,14 +209,17 @@ def fit(
     grad_clip: float | None = 5.0,
     verbose: bool = False,
     seed: int | None = None,
+    patience: int | None = None,
 ) -> dict:
     """
     Train an MDN by minimizing the mixture negative log-likelihood with Adam.
 
     batch_size=None trains full-batch. If validation data is given, the weights with
-    the lowest validation NLL are restored at the end. Reported NLLs are in original units.
+    the lowest validation NLL are restored at the end, and with ``patience`` training
+    stops once validation NLL has not improved for that many epochs. Reported NLLs are
+    in original units.
 
-    Returns {"train_nll": [...], "val_nll": [...]}.
+    Returns {"train_nll": [...], "val_nll": [...], "best_epoch": int or None}.
     """
     if seed is not None:
         torch.manual_seed(seed)
@@ -236,7 +239,7 @@ def fit(
     batch_size = n if batch_size is None else min(batch_size, n)
 
     history = {"train_nll": [], "val_nll": []}
-    best_val, best_state = float("inf"), None
+    best_val, best_state, best_epoch = float("inf"), None, None
 
     for epoch in range(epochs):
         model.train()
@@ -258,8 +261,10 @@ def fit(
             val_nll = model.nll(x_val, y_val)
             history["val_nll"].append(val_nll)
             if val_nll < best_val:
-                best_val = val_nll
+                best_val, best_epoch = val_nll, epoch
                 best_state = copy.deepcopy(model.state_dict())
+            elif patience is not None and epoch - best_epoch >= patience:
+                break
 
         if verbose and (epoch % max(1, epochs // 10) == 0 or epoch == epochs - 1):
             msg = f"[Epoch {epoch + 1}/{epochs}] train NLL: {history['train_nll'][-1]:.4f}"
@@ -270,6 +275,38 @@ def fit(
     if best_state is not None:
         model.load_state_dict(best_state)
 
+    history["best_epoch"] = best_epoch
+    return history
+
+
+def early_stopping_epochs(
+    model: MDN, x, y, *, max_epochs: int, patience: int, val_fraction: float, seed: int, **fit_kwargs
+) -> int:
+    """Number of epochs to train on all of (x, y): early stopping on a held-out slice.
+
+    Trains a copy of ``model`` (same initial weights) on 1 - val_fraction of the
+    points, stops when NLL on the held-out rest stops improving, and returns the
+    best epoch count.  ``model`` itself is left untouched.
+    """
+    x, y = np.asarray(x), np.asarray(y)
+    n = len(x)
+    n_val = min(max(2, int(round(val_fraction * n))), n - 2)
+    perm = np.random.default_rng([seed, 17]).permutation(n)
+    va, tr = perm[:n_val], perm[n_val:]
+    probe = copy.deepcopy(model)
+    history = fit(probe, x[tr], y[tr], epochs=max_epochs, x_val=x[va], y_val=y[va],
+                  patience=patience, seed=seed, **fit_kwargs)
+    return (history["best_epoch"] or 0) + 1
+
+
+def fit_early_stopped(
+    model: MDN, x, y, *, max_epochs: int, patience: int, val_fraction: float, seed: int, **fit_kwargs
+) -> dict:
+    """Find the epoch count by early stopping, then train ``model`` on all points for that long."""
+    epochs = early_stopping_epochs(model, x, y, max_epochs=max_epochs, patience=patience,
+                                   val_fraction=val_fraction, seed=seed, **fit_kwargs)
+    history = fit(model, x, y, epochs=epochs, seed=seed, **fit_kwargs)
+    history["epochs_used"] = epochs
     return history
 
 

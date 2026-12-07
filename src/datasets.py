@@ -21,6 +21,7 @@ from .render_all_datasets import (
     load_energy_efficiency,
     load_fashion_mnist,
     make_heteroscedastic_regression,
+    make_homoscedastic_regression,
     make_multimodal_regression,
 )
 
@@ -43,6 +44,9 @@ class DatasetSplit:
 def _load_full(cfg: DataConfig, seed: int) -> tuple[np.ndarray, np.ndarray]:
     """Load the complete dataset (before any split) as (x, y)."""
     rng = np.random.default_rng(seed)
+    if cfg.name == "homoscedastic":
+        x, y, _, _ = make_homoscedastic_regression(cfg.n_samples, rng)
+        return x.reshape(-1, 1), y
     if cfg.name == "heteroscedastic":
         x, y, _, _ = make_heteroscedastic_regression(cfg.n_samples, rng)
         return x.reshape(-1, 1), y

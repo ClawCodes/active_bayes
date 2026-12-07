@@ -30,8 +30,9 @@ from sklearn.decomposition import PCA
 
 from .acquisition_functions import finalize, score
 from .datasets import DatasetSplit, uniform_acquisition_order
-from .experiment_config import AcquisitionConfig
+from .experiment_config import ENSEMBLE_METHODS, AcquisitionConfig, MDNHyperparams
 from .gp_models import AcquisitionGP
+from .mdn_ensemble import bald_scores, fit_ensemble
 
 
 @dataclass
@@ -93,12 +94,17 @@ def acquire(
     verbose: bool = True,
     checkpoint: Callable[[AcquiredDataset], None] | None = None,
     checkpoint_every: int = 10,
+    mdn_hp: MDNHyperparams | None = None,
 ) -> AcquiredDataset:
     """Acquire up to ``cfg.max_budget`` points, extending ``existing`` if given.
 
     ``checkpoint(acquired)`` is called about every ``checkpoint_every`` steps so a
     crashed run can resume.  It is only called right before a step that reruns
     NUTS, so a resumed run makes the same choices as an uninterrupted one.
+
+    ``mdn_hp`` configures the ensemble members for ``mdn-bald`` (required there).
+    The ensemble is retrained from scratch every step on the raw inputs (each MDN
+    standardizes its own data), so resumed runs also match uninterrupted ones.
     """
     n_pool = len(split.x_pool)
     budget = min(cfg.max_budget, n_pool)
@@ -115,13 +121,17 @@ def acquire(
     if len(acquired) >= budget:
         return acquired
 
+    use_ensemble = cfg.method in ENSEMBLE_METHODS
+    if use_ensemble and mdn_hp is None:
+        raise ValueError(f"Acquisition '{cfg.method}' needs the MDN settings (mdn_hp).")
+
     x_all = gp_features(split, cfg, seed)
     y_all = torch.as_tensor(split.y_pool)
     if split.task == "regression":
         y_all = y_all.to(torch.float64)
 
-    inference = cfg.resolved_inference()
-    gp = AcquisitionGP(
+    inference = f"ensemble of {cfg.ensemble_size} MDNs" if use_ensemble else cfg.resolved_inference()
+    gp = None if use_ensemble else AcquisitionGP(
         task=split.task,
         num_classes=split.num_classes,
         inference=inference,
@@ -152,21 +162,30 @@ def acquire(
         pyro.set_rng_seed(step_seed)
         generator = torch.Generator().manual_seed(step_seed)
 
-        labeled = torch.as_tensor(acquired.pool_index)
-        x_l, y_l = x_all[labeled], y_all[labeled]
-        if split.task == "regression":
-            y_l = (y_l - y_l.mean()) / (y_l.std() + 1e-8)  # standardize, as in the partner code
-        run_nuts = (step - 1) % cfg.nuts_refit_every == 0
-        gp.fit(x_l, y_l, run_nuts=run_nuts)
-
         candidates = np.flatnonzero(~labeled_mask)
-        raw = torch.cat(
-            [
-                score(cfg.method, gp, x_all[candidates[i : i + cfg.chunk_size]], cfg, generator)
-                for i in range(0, len(candidates), cfg.chunk_size)
-            ]
-        )
-        scores = finalize(cfg.method, raw, cfg)
+        if use_ensemble:
+            idx = acquired.pool_index
+            members = fit_ensemble(split.x_pool[idx], split.y_pool[idx], mdn_hp, cfg.ensemble_size, step_seed)
+            scores = torch.cat(
+                [
+                    bald_scores(members, split.x_pool[candidates[i : i + cfg.chunk_size]], cfg.ensemble_mc_samples, generator)
+                    for i in range(0, len(candidates), cfg.chunk_size)
+                ]
+            )
+        else:
+            labeled = torch.as_tensor(acquired.pool_index)
+            x_l, y_l = x_all[labeled], y_all[labeled]
+            if split.task == "regression":
+                y_l = (y_l - y_l.mean()) / (y_l.std() + 1e-8)  # standardize, as in the partner code
+            run_nuts = (step - 1) % cfg.nuts_refit_every == 0
+            gp.fit(x_l, y_l, run_nuts=run_nuts)
+            raw = torch.cat(
+                [
+                    score(cfg.method, gp, x_all[candidates[i : i + cfg.chunk_size]], cfg, generator)
+                    for i in range(0, len(candidates), cfg.chunk_size)
+                ]
+            )
+            scores = finalize(cfg.method, raw, cfg)
         k = min(cfg.k, budget - len(acquired))
         top = torch.topk(scores, k)
         chosen = candidates[top.indices.numpy()]
