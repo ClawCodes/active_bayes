@@ -1,0 +1,4 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] Resuming from 160 stored points in acquired/heteroscedastic/random/526de606b08e/seed_0.
+[acquire] Saved 400 acquired points to acquired/heteroscedastic/random/526de606b08e/seed_0

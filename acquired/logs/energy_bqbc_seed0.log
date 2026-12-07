@@ -1,0 +1,3 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] Reusing 368 acquired points from acquired/energy/bqbc/d78ab7c78344/seed_0.

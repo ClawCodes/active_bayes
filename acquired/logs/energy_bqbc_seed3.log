@@ -1,0 +1,148 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] bqbc (nuts) on energy: 5 -> 368 labeled, pool=614, gp_dim=8
+[acquire]   step 10: labeled=15/368, last score=0.1568, 0.70s/point
+[acquire]   step 20: labeled=25/368, last score=0.02831, 1.01s/point
+[acquire]   step 30: labeled=35/368, last score=0.01478, 1.14s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-08 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-07 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-06 to the diagonal
+  warnings.warn(
+[acquire]   step 40: labeled=45/368, last score=0.00295, 1.24s/point
+[acquire]   step 50: labeled=55/368, last score=0.005203, 1.31s/point
+[acquire]   step 60: labeled=65/368, last score=0.009152, 1.66s/point
+[acquire]   step 70: labeled=75/368, last score=0.0006636, 1.97s/point
+[acquire]   step 80: labeled=85/368, last score=0.0002116, 2.21s/point
+[acquire]   step 90: labeled=95/368, last score=0.0002877, 2.42s/point
+[acquire]   step 100: labeled=105/368, last score=8.935e-05, 2.66s/point
+[acquire]   step 110: labeled=115/368, last score=0.0001264, 2.79s/point
+[acquire]   step 120: labeled=125/368, last score=7.843e-05, 2.84s/point
+[acquire]   step 130: labeled=135/368, last score=9.045e-05, 2.95s/point
+[acquire]   step 140: labeled=145/368, last score=5.346e-05, 3.05s/point
+[acquire]   step 150: labeled=155/368, last score=4.296e-05, 3.19s/point
+[acquire]   step 160: labeled=165/368, last score=3.298e-05, 3.22s/point
+[acquire]   step 170: labeled=175/368, last score=2.518e-05, 3.29s/point
+[acquire]   step 180: labeled=185/368, last score=2.903e-05, 3.36s/point
+[acquire]   step 190: labeled=195/368, last score=1.835e-05, 3.42s/point
+[acquire]   step 200: labeled=205/368, last score=3.258e-05, 3.53s/point
+[acquire]   step 210: labeled=215/368, last score=3.852e-05, 3.64s/point
+[acquire]   step 220: labeled=225/368, last score=1.572e-05, 3.74s/point
+[acquire]   step 230: labeled=235/368, last score=1.575e-05, 3.85s/point
+[acquire]   step 240: labeled=245/368, last score=1.621e-05, 3.96s/point
+[acquire]   step 250: labeled=255/368, last score=2.885e-05, 4.06s/point
+[acquire]   step 260: labeled=265/368, last score=1.92e-05, 4.15s/point
+[acquire]   step 270: labeled=275/368, last score=2.906e-05, 4.28s/point
+[acquire]   step 280: labeled=285/368, last score=1.6e-05, 4.42s/point
+[acquire]   step 290: labeled=295/368, last score=0.0001442, 4.54s/point
+[acquire]   step 300: labeled=305/368, last score=1.73e-05, 4.63s/point
+[acquire]   step 310: labeled=315/368, last score=1.299e-05, 4.72s/point
+[acquire]   step 320: labeled=325/368, last score=8.333e-06, 4.84s/point
+[acquire]   step 330: labeled=335/368, last score=1.028e-05, 4.93s/point
+[acquire]   step 340: labeled=345/368, last score=1.022e-05, 5.07s/point
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/src/pipeline.py", line 188, in <module>
+    main()
+    ~~~~^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/src/pipeline.py", line 184, in main
+    return run(cfg, steps=steps, overwrite=overwrite)
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/src/pipeline.py", line 155, in run
+    step_acquire(ctx, overwrite=overwrite)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/src/pipeline.py", line 88, in step_acquire
+    ctx.acquired = acquire(split, cfg.acquisition, cfg.seed, existing=stored)
+                   ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/src/acquisition.py", line 149, in acquire
+    gp.fit(x_l, y_l, run_nuts=run_nuts)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/src/gp_models.py", line 146, in fit
+    self.hyper_samples = self._run_nuts(model, x, targets)
+                         ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/src/gp_models.py", line 186, in _run_nuts
+    mcmc.run(x, targets)
+    ~~~~~~~~^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/poutine/messenger.py", line 32, in _context_wrap
+    return fn(*args, **kwargs)
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/infer/mcmc/api.py", line 566, in run
+    for x, chain_id in self.sampler.run(*args, **kwargs):
+                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/infer/mcmc/api.py", line 226, in run
+    for sample in _gen_samples(
+                  ~~~~~~~~~~~~^
+        self.kernel,
+        ^^^^^^^^^^^^
+    ...<5 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/infer/mcmc/api.py", line 153, in _gen_samples
+    params = kernel.sample(params)
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/infer/mcmc/nuts.py", line 437, in sample
+    new_tree = self._build_tree(
+        z_right,
+    ...<5 lines>...
+        energy_current,
+    )
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/infer/mcmc/nuts.py", line 254, in _build_tree
+    return self._build_basetree(
+           ~~~~~~~~~~~~~~~~~~~~^
+        z, r, z_grads, log_slice, direction, energy_current
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/infer/mcmc/nuts.py", line 199, in _build_basetree
+    z_new, r_new, z_grads, potential_energy = velocity_verlet(
+                                              ~~~~~~~~~~~~~~~^
+        z,
+        ^^
+    ...<4 lines>...
+        z_grads=z_grads,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/ops/integrator.py", line 39, in velocity_verlet
+    z_next, r_next, z_grads, potential_energy = _single_step_verlet(
+                                                ~~~~~~~~~~~~~~~~~~~^
+        z_next, r_next, potential_fn, kinetic_grad, step_size, z_grads
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/ops/integrator.py", line 61, in _single_step_verlet
+    z_grads, potential_energy = potential_grad(potential_fn, z)
+                                ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/ops/integrator.py", line 90, in potential_grad
+    raise e
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/ops/integrator.py", line 83, in potential_grad
+    potential_energy = potential_fn(z)
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/infer/mcmc/util.py", line 281, in _potential_fn
+    log_joint = self.trace_prob_evaluator.log_prob(model_trace)
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/infer/mcmc/util.py", line 238, in log_prob
+    return model_trace.log_prob_sum()
+           ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/pyro/poutine/trace_struct.py", line 225, in log_prob_sum
+    log_p = site["fn"].log_prob(
+        site["value"], *site["args"], **site["kwargs"]
+    )
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/gpytorch/distributions/multivariate_normal.py", line 249, in log_prob
+    inv_quad, logdet = covar.inv_quad_logdet(inv_quad_rhs=diff.unsqueeze(-1), logdet=True)
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/operators/_linear_operator.py", line 1718, in inv_quad_logdet
+    cholesky = CholLinearOperator(TriangularLinearOperator(self.cholesky()))
+                                                           ~~~~~~~~~~~~~^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/operators/_linear_operator.py", line 1312, in cholesky
+    chol = self._cholesky(upper=False)
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/memoize.py", line 60, in g
+    return _add_to_cache(self, cache_name, method(self, *args, **kwargs), *args, kwargs_pkl=kwargs_pkl)
+                                           ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/operators/_linear_operator.py", line 527, in _cholesky
+    cholesky = psd_safe_cholesky(evaluated_mat, upper=upper).contiguous()
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py", line 68, in psd_safe_cholesky
+    L = _psd_safe_cholesky(A, out=out, jitter=jitter, max_tries=max_tries)
+  File "/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py", line 27, in _psd_safe_cholesky
+    raise NanError(f"cholesky_cpu: {isnan.sum().item()} of {A.numel()} elements of the {A.shape} tensor are NaN.")
+linear_operator.utils.errors.NanError: cholesky_cpu: 61373 of 119025 elements of the torch.Size([345, 345]) tensor are NaN.

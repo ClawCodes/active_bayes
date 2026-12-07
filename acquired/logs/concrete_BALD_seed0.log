@@ -1,0 +1,59 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] BALD (nuts) on concrete: 5 -> 494 labeled, pool=824, gp_dim=8
+[acquire]   step 10: labeled=15/494, last score=0.4637, 0.62s/point
+[acquire]   step 20: labeled=25/494, last score=0.2599, 0.74s/point
+[acquire]   step 30: labeled=35/494, last score=0.1069, 0.75s/point
+[acquire]   step 40: labeled=45/494, last score=0.2714, 0.79s/point
+[acquire]   step 50: labeled=55/494, last score=0.1286, 0.84s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-08 to the diagonal
+  warnings.warn(
+[acquire]   step 60: labeled=65/494, last score=0.1877, 0.90s/point
+[acquire]   step 70: labeled=75/494, last score=0.07578, 0.95s/point
+[acquire]   step 80: labeled=85/494, last score=0.06954, 0.98s/point
+[acquire]   step 90: labeled=95/494, last score=0.08226, 1.03s/point
+[acquire]   step 100: labeled=105/494, last score=0.07534, 1.06s/point
+[acquire]   step 110: labeled=115/494, last score=0.05539, 1.10s/point
+[acquire]   step 120: labeled=125/494, last score=0.04357, 1.14s/point
+[acquire]   step 130: labeled=135/494, last score=0.07766, 1.16s/point
+[acquire]   step 140: labeled=145/494, last score=0.06122, 1.17s/point
+[acquire]   step 150: labeled=155/494, last score=0.1129, 1.19s/point
+[acquire]   step 160: labeled=165/494, last score=0.07661, 1.21s/point
+[acquire]   step 170: labeled=175/494, last score=0.0221, 1.23s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-07 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-06 to the diagonal
+  warnings.warn(
+[acquire]   step 180: labeled=185/494, last score=0.01963, 1.25s/point
+[acquire]   step 190: labeled=195/494, last score=0.04034, 1.27s/point
+[acquire]   step 200: labeled=205/494, last score=0.05105, 1.31s/point
+[acquire]   step 210: labeled=215/494, last score=0.04073, 1.34s/point
+[acquire]   step 220: labeled=225/494, last score=0.0289, 1.34s/point
+[acquire]   step 230: labeled=235/494, last score=0.03254, 1.36s/point
+[acquire]   step 240: labeled=245/494, last score=0.03953, 1.38s/point
+[acquire]   step 250: labeled=255/494, last score=0.0311, 1.39s/point
+[acquire]   step 260: labeled=265/494, last score=0.05925, 1.44s/point
+[acquire]   step 270: labeled=275/494, last score=0.0297, 1.46s/point
+[acquire]   step 280: labeled=285/494, last score=0.02209, 1.50s/point
+[acquire]   step 290: labeled=295/494, last score=0.02451, 1.55s/point
+[acquire]   step 300: labeled=305/494, last score=0.02005, 1.58s/point
+[acquire]   step 310: labeled=315/494, last score=0.02507, 1.61s/point
+[acquire]   step 320: labeled=325/494, last score=0.02086, 1.64s/point
+[acquire]   step 330: labeled=335/494, last score=0.01693, 1.68s/point
+[acquire]   step 340: labeled=345/494, last score=0.02023, 1.70s/point
+[acquire]   step 350: labeled=355/494, last score=0.01462, 1.72s/point
+[acquire]   step 360: labeled=365/494, last score=0.01002, 1.75s/point
+[acquire]   step 370: labeled=375/494, last score=0.009064, 1.79s/point
+[acquire]   step 380: labeled=385/494, last score=0.01648, 1.81s/point
+[acquire]   step 390: labeled=395/494, last score=0.01812, 1.84s/point
+[acquire]   step 400: labeled=405/494, last score=0.02089, 1.87s/point
+[acquire]   step 410: labeled=415/494, last score=0.01299, 1.91s/point
+[acquire]   step 420: labeled=425/494, last score=0.0157, 1.94s/point
+[acquire]   step 430: labeled=435/494, last score=0.01293, 1.97s/point
+[acquire]   step 440: labeled=445/494, last score=0.01016, 2.01s/point
+[acquire]   step 450: labeled=455/494, last score=0.01145, 2.05s/point
+[acquire]   step 460: labeled=465/494, last score=0.01101, 2.10s/point
+[acquire]   step 470: labeled=475/494, last score=0.006938, 2.16s/point
+[acquire]   step 480: labeled=485/494, last score=0.008643, 2.21s/point
+[acquire]   step 489: labeled=494/494, last score=0.01001, 2.28s/point
+[acquire] Saved 494 acquired points to acquired/concrete/BALD/4a0006e3580d/seed_0

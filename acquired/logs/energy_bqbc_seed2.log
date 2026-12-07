@@ -1,0 +1,47 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] bqbc (nuts) on energy: 5 -> 368 labeled, pool=614, gp_dim=8
+[acquire]   step 10: labeled=15/368, last score=0.1579, 0.75s/point
+[acquire]   step 20: labeled=25/368, last score=0.05984, 0.84s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-08 to the diagonal
+  warnings.warn(
+[acquire]   step 30: labeled=35/368, last score=0.01862, 0.91s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-07 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-06 to the diagonal
+  warnings.warn(
+[acquire]   step 40: labeled=45/368, last score=0.008845, 0.99s/point
+[acquire]   step 50: labeled=55/368, last score=0.03975, 1.19s/point
+[acquire]   step 60: labeled=65/368, last score=0.003343, 1.54s/point
+[acquire]   step 70: labeled=75/368, last score=0.001516, 1.74s/point
+[acquire]   step 80: labeled=85/368, last score=0.000496, 1.95s/point
+[acquire]   step 90: labeled=95/368, last score=0.0002556, 2.03s/point
+[acquire]   step 100: labeled=105/368, last score=0.002388, 2.16s/point
+[acquire]   step 110: labeled=115/368, last score=0.0001188, 2.37s/point
+[acquire]   step 120: labeled=125/368, last score=0.0001418, 2.55s/point
+[acquire]   step 130: labeled=135/368, last score=0.0001062, 2.69s/point
+[acquire]   step 140: labeled=145/368, last score=5.741e-05, 2.76s/point
+[acquire]   step 150: labeled=155/368, last score=5.779e-05, 2.87s/point
+[acquire]   step 160: labeled=165/368, last score=4.084e-05, 2.99s/point
+[acquire]   step 170: labeled=175/368, last score=5.249e-05, 3.05s/point
+[acquire]   step 180: labeled=185/368, last score=6.056e-05, 3.10s/point
+[acquire]   step 190: labeled=195/368, last score=3.107e-05, 3.17s/point
+[acquire]   step 200: labeled=205/368, last score=3.065e-05, 3.29s/point
+[acquire]   step 210: labeled=215/368, last score=3.202e-05, 3.44s/point
+[acquire]   step 220: labeled=225/368, last score=4.365e-05, 3.50s/point
+[acquire]   step 230: labeled=235/368, last score=2.151e-05, 3.55s/point
+[acquire]   step 240: labeled=245/368, last score=2.227e-05, 3.62s/point
+[acquire]   step 250: labeled=255/368, last score=2.104e-05, 3.74s/point
+[acquire]   step 260: labeled=265/368, last score=1.266e-05, 3.79s/point
+[acquire]   step 270: labeled=275/368, last score=2.295e-05, 3.85s/point
+[acquire]   step 280: labeled=285/368, last score=1.122e-05, 3.92s/point
+[acquire]   step 290: labeled=295/368, last score=1.122e-05, 4.00s/point
+[acquire]   step 300: labeled=305/368, last score=1.382e-05, 4.10s/point
+[acquire]   step 310: labeled=315/368, last score=7.414e-06, 4.17s/point
+[acquire]   step 320: labeled=325/368, last score=6.884e-06, 4.27s/point
+[acquire]   step 330: labeled=335/368, last score=7.773e-05, 4.36s/point
+[acquire]   step 340: labeled=345/368, last score=1.609e-05, 4.42s/point
+[acquire]   step 350: labeled=355/368, last score=1.018e-05, 4.50s/point
+[acquire]   step 360: labeled=365/368, last score=8.407e-06, 4.62s/point
+[acquire]   step 363: labeled=368/368, last score=1.015e-05, 4.81s/point
+[acquire] Saved 368 acquired points to acquired/energy/bqbc/d78ab7c78344/seed_2

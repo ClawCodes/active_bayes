@@ -1,0 +1,47 @@
+Computing budgets (0.497 of each pool)...
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+  heteroscedastic  budget   795 of pool  1600
+  multimodal       budget   795 of pool  1600
+Running 20 acquisitions, 4 at a time, 2 threads each. Logs: acquired/logs/
+[start] heteroscedastic / bqbc / seed 0 (budget 795)
+[start] multimodal / bqbc / seed 0 (budget 795)
+[start] heteroscedastic / bqbc / seed 1 (budget 795)
+[start] multimodal / bqbc / seed 1 (budget 795)
+[done]  heteroscedastic / bqbc / seed 0 in 340s
+[start] heteroscedastic / bqbc / seed 2 (budget 795)
+[done]  heteroscedastic / bqbc / seed 1 in 410s
+[start] multimodal / bqbc / seed 2 (budget 795)
+[done]  heteroscedastic / bqbc / seed 2 in 4990s
+[start] heteroscedastic / bqbc / seed 3 (budget 795)
+[done]  multimodal / bqbc / seed 0 in 12001s
+[start] multimodal / bqbc / seed 3 (budget 795)
+[done]  heteroscedastic / bqbc / seed 3 in 7193s
+[start] heteroscedastic / bqbc / seed 4 (budget 795)
+[done]  multimodal / bqbc / seed 1 in 13588s
+[start] multimodal / bqbc / seed 4 (budget 795)
+[done]  multimodal / bqbc / seed 2 in 15520s
+[start] heteroscedastic / BALD / seed 0 (budget 795)
+[done]  heteroscedastic / BALD / seed 0 in 3s
+[start] multimodal / BALD / seed 0 (budget 795)
+[done]  multimodal / BALD / seed 0 in 3s
+[start] heteroscedastic / BALD / seed 1 (budget 795)
+[done]  heteroscedastic / BALD / seed 1 in 3s
+[start] multimodal / BALD / seed 1 (budget 795)
+[done]  multimodal / BALD / seed 1 in 2s
+[start] heteroscedastic / BALD / seed 2 (budget 795)
+[done]  heteroscedastic / BALD / seed 2 in 3s
+[start] multimodal / BALD / seed 2 (budget 795)
+[done]  multimodal / BALD / seed 2 in 3s
+[start] heteroscedastic / BALD / seed 3 (budget 795)
+[done]  heteroscedastic / BALD / seed 3 in 3s
+[start] multimodal / BALD / seed 3 (budget 795)
+[done]  multimodal / BALD / seed 3 in 3s
+[start] heteroscedastic / BALD / seed 4 (budget 795)
+[done]  heteroscedastic / BALD / seed 4 in 3s
+[start] multimodal / BALD / seed 4 (budget 795)
+[done]  multimodal / BALD / seed 4 in 2s
+[done]  heteroscedastic / bqbc / seed 4 in 3981s
+[done]  multimodal / bqbc / seed 3 in 7168s
+[done]  multimodal / bqbc / seed 4 in 6159s
+All 20 acquisitions finished.

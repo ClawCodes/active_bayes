@@ -1,0 +1,89 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] bqbc (nuts) on heteroscedastic: 5 -> 795 labeled, pool=1600, gp_dim=1
+[acquire]   step 10: labeled=15/795, last score=0.1601, 1.07s/point
+[acquire]   step 20: labeled=25/795, last score=0.03177, 0.98s/point
+[acquire]   step 30: labeled=35/795, last score=0.001272, 1.01s/point
+[acquire]   step 40: labeled=45/795, last score=0.0003119, 1.04s/point
+[acquire]   step 50: labeled=55/795, last score=0.0003524, 1.08s/point
+[acquire]   step 60: labeled=65/795, last score=0.0006409, 1.10s/point
+[acquire]   step 70: labeled=75/795, last score=0.0003123, 1.15s/point
+[acquire]   step 80: labeled=85/795, last score=0.000179, 1.14s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-08 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-07 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-06 to the diagonal
+  warnings.warn(
+[acquire]   step 90: labeled=95/795, last score=0.0001685, 1.15s/point
+[acquire]   step 100: labeled=105/795, last score=0.0001436, 1.16s/point
+[acquire]   step 110: labeled=115/795, last score=9.048e-05, 1.20s/point
+[acquire]   step 120: labeled=125/795, last score=4.906e-05, 1.20s/point
+[acquire]   step 130: labeled=135/795, last score=8.807e-05, 1.22s/point
+[acquire]   step 140: labeled=145/795, last score=9.949e-05, 1.25s/point
+[acquire]   step 150: labeled=155/795, last score=9.262e-05, 1.26s/point
+[acquire]   step 160: labeled=165/795, last score=0.0001084, 1.29s/point
+[acquire]   step 170: labeled=175/795, last score=0.0002016, 1.30s/point
+[acquire]   step 180: labeled=185/795, last score=0.000139, 1.32s/point
+[acquire]   step 190: labeled=195/795, last score=0.0002277, 1.34s/point
+[acquire]   step 200: labeled=205/795, last score=0.0001685, 1.37s/point
+[acquire]   step 210: labeled=215/795, last score=0.0001841, 1.38s/point
+[acquire]   step 220: labeled=225/795, last score=0.0001417, 1.42s/point
+[acquire]   step 230: labeled=235/795, last score=0.0001927, 1.45s/point
+[acquire]   step 240: labeled=245/795, last score=0.0003963, 1.48s/point
+[acquire]   step 250: labeled=255/795, last score=0.0001404, 1.50s/point
+[acquire]   step 260: labeled=265/795, last score=0.0004931, 1.54s/point
+[acquire]   step 270: labeled=275/795, last score=0.0001813, 1.57s/point
+[acquire]   step 280: labeled=285/795, last score=0.0001839, 1.59s/point
+[acquire]   step 290: labeled=295/795, last score=0.0001384, 1.62s/point
+[acquire]   step 300: labeled=305/795, last score=0.0001228, 1.65s/point
+[acquire]   step 310: labeled=315/795, last score=8.688e-05, 1.69s/point
+[acquire]   step 320: labeled=325/795, last score=5.226e-05, 1.72s/point
+[acquire]   step 330: labeled=335/795, last score=4.809e-05, 1.76s/point
+[acquire]   step 340: labeled=345/795, last score=6.249e-05, 1.81s/point
+[acquire]   step 350: labeled=355/795, last score=0.000112, 1.86s/point
+[acquire]   step 360: labeled=365/795, last score=0.0001106, 1.91s/point
+[acquire]   step 370: labeled=375/795, last score=9.526e-05, 1.94s/point
+[acquire]   step 380: labeled=385/795, last score=7.361e-05, 1.99s/point
+[acquire]   step 390: labeled=395/795, last score=0.0001235, 2.02s/point
+[acquire]   step 400: labeled=405/795, last score=9.709e-05, 2.08s/point
+[acquire]   step 410: labeled=415/795, last score=0.0001534, 2.12s/point
+[acquire]   step 420: labeled=425/795, last score=5.444e-05, 2.18s/point
+[acquire]   step 430: labeled=435/795, last score=7.392e-05, 2.23s/point
+[acquire]   step 440: labeled=445/795, last score=5.038e-05, 2.30s/point
+[acquire]   step 450: labeled=455/795, last score=9.253e-05, 2.37s/point
+[acquire]   step 460: labeled=465/795, last score=5.657e-05, 2.43s/point
+[acquire]   step 470: labeled=475/795, last score=7.177e-05, 2.50s/point
+[acquire]   step 480: labeled=485/795, last score=9.291e-05, 2.57s/point
+[acquire]   step 490: labeled=495/795, last score=5.735e-05, 2.63s/point
+[acquire]   step 500: labeled=505/795, last score=7.598e-05, 2.70s/point
+[acquire]   step 510: labeled=515/795, last score=4.778e-05, 2.76s/point
+[acquire]   step 520: labeled=525/795, last score=5.569e-05, 2.83s/point
+[acquire]   step 530: labeled=535/795, last score=8.826e-05, 2.89s/point
+[acquire]   step 540: labeled=545/795, last score=3.964e-05, 2.98s/point
+[acquire]   step 550: labeled=555/795, last score=4.067e-05, 3.04s/point
+[acquire]   step 560: labeled=565/795, last score=2.895e-05, 3.12s/point
+[acquire]   step 570: labeled=575/795, last score=6.291e-05, 3.18s/point
+[acquire]   step 580: labeled=585/795, last score=3.556e-05, 3.27s/point
+[acquire]   step 590: labeled=595/795, last score=3.739e-05, 3.40s/point
+[acquire]   step 600: labeled=605/795, last score=2.693e-05, 3.50s/point
+[acquire]   step 610: labeled=615/795, last score=2.398e-05, 3.57s/point
+[acquire]   step 620: labeled=625/795, last score=2.698e-05, 3.69s/point
+[acquire]   step 630: labeled=635/795, last score=7.481e-05, 3.82s/point
+[acquire]   step 640: labeled=645/795, last score=3.446e-05, 3.95s/point
+[acquire]   step 650: labeled=655/795, last score=8.996e-05, 4.10s/point
+[acquire]   step 660: labeled=665/795, last score=6.549e-05, 4.25s/point
+[acquire]   step 670: labeled=675/795, last score=5.141e-05, 4.37s/point
+[acquire]   step 680: labeled=685/795, last score=5.754e-05, 4.51s/point
+[acquire]   step 690: labeled=695/795, last score=5.974e-05, 4.59s/point
+[acquire]   step 700: labeled=705/795, last score=4.345e-05, 4.66s/point
+[acquire]   step 710: labeled=715/795, last score=5.338e-05, 4.69s/point
+[acquire]   step 720: labeled=725/795, last score=4.331e-05, 4.75s/point
+[acquire]   step 730: labeled=735/795, last score=5.968e-05, 4.77s/point
+[acquire]   step 740: labeled=745/795, last score=3.032e-05, 4.81s/point
+[acquire]   step 750: labeled=755/795, last score=2.48e-05, 4.83s/point
+[acquire]   step 760: labeled=765/795, last score=1.81e-05, 4.87s/point
+[acquire]   step 770: labeled=775/795, last score=1.823e-05, 4.92s/point
+[acquire]   step 780: labeled=785/795, last score=4.06e-05, 4.98s/point
+[acquire]   step 790: labeled=795/795, last score=3.586e-05, 5.03s/point
+[acquire] Saved 795 acquired points to acquired/heteroscedastic/bqbc/35b0dcee5f6d/seed_4

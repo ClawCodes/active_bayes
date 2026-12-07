@@ -1,0 +1,59 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] bqbc (nuts) on concrete: 5 -> 494 labeled, pool=824, gp_dim=8
+[acquire]   step 10: labeled=15/494, last score=0.1679, 0.53s/point
+[acquire]   step 20: labeled=25/494, last score=0.2266, 0.94s/point
+[acquire]   step 30: labeled=35/494, last score=0.5231, 0.97s/point
+[acquire]   step 40: labeled=45/494, last score=0.06014, 1.04s/point
+[acquire]   step 50: labeled=55/494, last score=0.1011, 1.10s/point
+[acquire]   step 60: labeled=65/494, last score=0.02897, 1.09s/point
+[acquire]   step 70: labeled=75/494, last score=0.02079, 1.10s/point
+[acquire]   step 80: labeled=85/494, last score=0.02684, 1.08s/point
+[acquire]   step 90: labeled=95/494, last score=0.04029, 1.10s/point
+[acquire]   step 100: labeled=105/494, last score=0.02165, 1.10s/point
+[acquire]   step 110: labeled=115/494, last score=0.02524, 1.12s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-08 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-07 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-06 to the diagonal
+  warnings.warn(
+[acquire]   step 120: labeled=125/494, last score=0.01257, 1.13s/point
+[acquire]   step 130: labeled=135/494, last score=0.01397, 1.15s/point
+[acquire]   step 140: labeled=145/494, last score=0.01543, 1.16s/point
+[acquire]   step 150: labeled=155/494, last score=0.009465, 1.16s/point
+[acquire]   step 160: labeled=165/494, last score=0.01067, 1.17s/point
+[acquire]   step 170: labeled=175/494, last score=0.01471, 1.18s/point
+[acquire]   step 180: labeled=185/494, last score=0.006323, 1.18s/point
+[acquire]   step 190: labeled=195/494, last score=0.01376, 1.20s/point
+[acquire]   step 200: labeled=205/494, last score=0.01967, 1.22s/point
+[acquire]   step 210: labeled=215/494, last score=0.01176, 1.25s/point
+[acquire]   step 220: labeled=225/494, last score=0.007153, 1.28s/point
+[acquire]   step 230: labeled=235/494, last score=0.01901, 1.32s/point
+[acquire]   step 240: labeled=245/494, last score=0.01886, 1.37s/point
+[acquire]   step 250: labeled=255/494, last score=0.01052, 1.41s/point
+[acquire]   step 260: labeled=265/494, last score=0.01249, 1.43s/point
+[acquire]   step 270: labeled=275/494, last score=0.01037, 1.47s/point
+[acquire]   step 280: labeled=285/494, last score=0.009124, 1.50s/point
+[acquire]   step 290: labeled=295/494, last score=0.008139, 1.53s/point
+[acquire]   step 300: labeled=305/494, last score=0.006073, 1.55s/point
+[acquire]   step 310: labeled=315/494, last score=0.005629, 1.57s/point
+[acquire]   step 320: labeled=325/494, last score=0.006369, 1.60s/point
+[acquire]   step 330: labeled=335/494, last score=0.00549, 1.63s/point
+[acquire]   step 340: labeled=345/494, last score=0.00474, 1.67s/point
+[acquire]   step 350: labeled=355/494, last score=0.004735, 1.71s/point
+[acquire]   step 360: labeled=365/494, last score=0.005035, 1.74s/point
+[acquire]   step 370: labeled=375/494, last score=0.003584, 1.77s/point
+[acquire]   step 380: labeled=385/494, last score=0.005638, 1.79s/point
+[acquire]   step 390: labeled=395/494, last score=0.003806, 1.82s/point
+[acquire]   step 400: labeled=405/494, last score=0.005349, 1.87s/point
+[acquire]   step 410: labeled=415/494, last score=0.004201, 1.90s/point
+[acquire]   step 420: labeled=425/494, last score=0.003545, 1.95s/point
+[acquire]   step 430: labeled=435/494, last score=0.003035, 1.98s/point
+[acquire]   step 440: labeled=445/494, last score=0.003783, 2.02s/point
+[acquire]   step 450: labeled=455/494, last score=0.004529, 2.07s/point
+[acquire]   step 460: labeled=465/494, last score=0.002958, 2.11s/point
+[acquire]   step 470: labeled=475/494, last score=0.002625, 2.16s/point
+[acquire]   step 480: labeled=485/494, last score=0.002579, 2.21s/point
+[acquire]   step 489: labeled=494/494, last score=0.00245, 2.26s/point
+[acquire] Saved 494 acquired points to acquired/concrete/bqbc/5c067548d467/seed_0

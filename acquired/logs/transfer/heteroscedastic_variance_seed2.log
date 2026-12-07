@@ -1,0 +1,40 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] variance (map) on heteroscedastic: 40 -> 400 labeled, pool=1600, gp_dim=1
+[acquire]   step 10: labeled=50/400, last score=0.1204, 0.24s/point
+[acquire]   step 20: labeled=60/400, last score=0.1108, 0.19s/point
+[acquire]   step 30: labeled=70/400, last score=0.09965, 0.17s/point
+[acquire]   step 40: labeled=80/400, last score=0.09071, 0.16s/point
+[acquire]   step 50: labeled=90/400, last score=0.08962, 0.16s/point
+[acquire]   step 60: labeled=100/400, last score=0.08454, 0.16s/point
+[acquire]   step 70: labeled=110/400, last score=0.07941, 0.17s/point
+[acquire]   step 80: labeled=120/400, last score=0.07714, 0.17s/point
+[acquire]   step 90: labeled=130/400, last score=0.0717, 0.17s/point
+[acquire]   step 100: labeled=140/400, last score=0.06946, 0.17s/point
+[acquire]   step 110: labeled=150/400, last score=0.06735, 0.17s/point
+[acquire]   step 120: labeled=160/400, last score=0.0656, 0.17s/point
+[acquire]   step 130: labeled=170/400, last score=0.06421, 0.18s/point
+[acquire]   step 140: labeled=180/400, last score=0.06141, 0.18s/point
+[acquire]   step 150: labeled=190/400, last score=0.05933, 0.19s/point
+[acquire]   step 160: labeled=200/400, last score=0.05944, 0.19s/point
+[acquire]   step 170: labeled=210/400, last score=0.05722, 0.20s/point
+[acquire]   step 180: labeled=220/400, last score=0.05491, 0.21s/point
+[acquire]   step 190: labeled=230/400, last score=0.05425, 0.22s/point
+[acquire]   step 200: labeled=240/400, last score=0.05313, 0.23s/point
+[acquire]   step 210: labeled=250/400, last score=0.05168, 0.24s/point
+[acquire]   step 220: labeled=260/400, last score=0.05033, 0.25s/point
+[acquire]   step 230: labeled=270/400, last score=0.04965, 0.26s/point
+[acquire]   step 240: labeled=280/400, last score=0.04837, 0.26s/point
+[acquire]   step 250: labeled=290/400, last score=0.04767, 0.27s/point
+[acquire]   step 260: labeled=300/400, last score=0.04737, 0.28s/point
+[acquire]   step 270: labeled=310/400, last score=0.04749, 0.29s/point
+[acquire]   step 280: labeled=320/400, last score=0.04604, 0.30s/point
+[acquire]   step 290: labeled=330/400, last score=0.04605, 0.31s/point
+[acquire]   step 300: labeled=340/400, last score=0.04518, 0.32s/point
+[acquire]   step 310: labeled=350/400, last score=0.04399, 0.33s/point
+[acquire]   step 320: labeled=360/400, last score=0.04359, 0.34s/point
+[acquire]   step 330: labeled=370/400, last score=0.04329, 0.35s/point
+[acquire]   step 340: labeled=380/400, last score=0.0429, 0.36s/point
+[acquire]   step 350: labeled=390/400, last score=0.04264, 0.37s/point
+[acquire]   step 360: labeled=400/400, last score=0.0417, 0.38s/point
+[acquire] Saved 400 acquired points to acquired/heteroscedastic/variance/4947afac64bf/seed_2

@@ -1,0 +1,20 @@
+Computing budgets (0.6 of each pool)...
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+  heteroscedastic  budget   960 of pool  1600
+  multimodal       budget   960 of pool  1600
+  energy           budget   368 of pool   614
+  concrete         budget   494 of pool   824
+Running 100 acquisitions, 4 at a time, 2 threads each. Logs: acquired/logs/
+[start] heteroscedastic / bqbc / seed 0 (budget 960)
+[start] multimodal / bqbc / seed 0 (budget 960)
+[start] energy / bqbc / seed 0 (budget 368)
+[start] concrete / bqbc / seed 0 (budget 494)
+[done]  energy / bqbc / seed 0 in 2s
+[start] heteroscedastic / bqbc / seed 1 (budget 960)
+[done]  concrete / bqbc / seed 0 in 1108s
+[start] multimodal / bqbc / seed 1 (budget 960)
+[FAIL]  multimodal / bqbc / seed 0, see acquired/logs/multimodal_bqbc_seed0.log
+[FAIL]  multimodal / bqbc / seed 1, see acquired/logs/multimodal_bqbc_seed1.log
+[FAIL]  heteroscedastic / bqbc / seed 0, see acquired/logs/heteroscedastic_bqbc_seed0.log
+[FAIL]  heteroscedastic / bqbc / seed 1, see acquired/logs/heteroscedastic_bqbc_seed1.log

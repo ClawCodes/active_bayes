@@ -1,0 +1,29 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] Resuming from 160 stored points in acquired/heteroscedastic/mdn-bald/427ad033addb/seed_0.
+[acquire] mdn-bald (ensemble of 5 MDNs) on heteroscedastic: 160 -> 400 labeled, pool=1600, gp_dim=1
+[acquire]   step 130: labeled=170/400, last score=0.01102, 4.29s/point
+[acquire]   step 140: labeled=180/400, last score=0.006824, 6.38s/point
+[acquire]   step 150: labeled=190/400, last score=0.01348, 6.17s/point
+[acquire]   step 160: labeled=200/400, last score=0.008134, 6.53s/point
+[acquire]   step 170: labeled=210/400, last score=0.01593, 6.04s/point
+[acquire]   step 180: labeled=220/400, last score=0.009173, 6.17s/point
+[acquire]   step 190: labeled=230/400, last score=0.005751, 6.13s/point
+[acquire]   step 200: labeled=240/400, last score=0.004041, 6.58s/point
+[acquire]   step 210: labeled=250/400, last score=0.005813, 6.33s/point
+[acquire]   step 220: labeled=260/400, last score=0.006427, 6.40s/point
+[acquire]   step 230: labeled=270/400, last score=0.004412, 6.82s/point
+[acquire]   step 240: labeled=280/400, last score=0.006685, 6.77s/point
+[acquire]   step 250: labeled=290/400, last score=0.003867, 7.27s/point
+[acquire]   step 260: labeled=300/400, last score=0.006028, 7.32s/point
+[acquire]   step 270: labeled=310/400, last score=0.00834, 7.45s/point
+[acquire]   step 280: labeled=320/400, last score=0.00502, 7.64s/point
+[acquire]   step 290: labeled=330/400, last score=0.003574, 7.53s/point
+[acquire]   step 300: labeled=340/400, last score=0.009316, 7.91s/point
+[acquire]   step 310: labeled=350/400, last score=0.003051, 7.91s/point
+[acquire]   step 320: labeled=360/400, last score=0.003404, 8.02s/point
+[acquire]   step 330: labeled=370/400, last score=0.00798, 8.26s/point
+[acquire]   step 340: labeled=380/400, last score=0.005011, 8.26s/point
+[acquire]   step 350: labeled=390/400, last score=0.004825, 8.45s/point
+[acquire]   step 360: labeled=400/400, last score=0.01919, 8.57s/point
+[acquire] Saved 400 acquired points to acquired/heteroscedastic/mdn-bald/427ad033addb/seed_0

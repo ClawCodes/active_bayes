@@ -1,0 +1,47 @@
+Computing budgets (0.6 of each pool)...
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+  heteroscedastic  budget   960 of pool  1600
+  multimodal       budget   960 of pool  1600
+Running 20 acquisitions, 2 at a time, 1 threads each. Logs: acquired/logs/map_redo/
+[start] multimodal / variance-hessian / seed 0 (budget 960)
+[start] heteroscedastic / variance-hessian / seed 0 (budget 960)
+[done]  heteroscedastic / variance-hessian / seed 0 in 1152s
+[start] heteroscedastic / variance-hessian / seed 1 (budget 960)
+[done]  multimodal / variance-hessian / seed 0 in 1169s
+[start] multimodal / variance-hessian / seed 1 (budget 960)
+[done]  heteroscedastic / variance-hessian / seed 1 in 1326s
+[start] heteroscedastic / variance-hessian / seed 2 (budget 960)
+[done]  multimodal / variance-hessian / seed 1 in 1323s
+[start] multimodal / variance-hessian / seed 2 (budget 960)
+[done]  heteroscedastic / variance-hessian / seed 2 in 1141s
+[start] heteroscedastic / variance-hessian / seed 3 (budget 960)
+[done]  multimodal / variance-hessian / seed 2 in 1140s
+[start] multimodal / variance-hessian / seed 3 (budget 960)
+[done]  heteroscedastic / variance-hessian / seed 3 in 1177s
+[start] heteroscedastic / variance-hessian / seed 4 (budget 960)
+[done]  multimodal / variance-hessian / seed 3 in 1178s
+[start] multimodal / variance-hessian / seed 4 (budget 960)
+[done]  heteroscedastic / variance-hessian / seed 4 in 1233s
+[start] heteroscedastic / variance / seed 0 (budget 960)
+[done]  multimodal / variance-hessian / seed 4 in 1233s
+[start] multimodal / variance / seed 0 (budget 960)
+[done]  heteroscedastic / variance / seed 0 in 1177s
+[start] heteroscedastic / variance / seed 1 (budget 960)
+[done]  multimodal / variance / seed 0 in 1184s
+[start] multimodal / variance / seed 1 (budget 960)
+[done]  heteroscedastic / variance / seed 1 in 4027s
+[start] heteroscedastic / variance / seed 2 (budget 960)
+[done]  multimodal / variance / seed 1 in 4031s
+[start] multimodal / variance / seed 2 (budget 960)
+[done]  heteroscedastic / variance / seed 2 in 1364s
+[start] heteroscedastic / variance / seed 3 (budget 960)
+[done]  multimodal / variance / seed 2 in 1372s
+[start] multimodal / variance / seed 3 (budget 960)
+[done]  heteroscedastic / variance / seed 3 in 1424s
+[start] heteroscedastic / variance / seed 4 (budget 960)
+[done]  multimodal / variance / seed 3 in 1422s
+[start] multimodal / variance / seed 4 (budget 960)
+[done]  heteroscedastic / variance / seed 4 in 1302s
+[done]  multimodal / variance / seed 4 in 1288s
+All 20 acquisitions finished.

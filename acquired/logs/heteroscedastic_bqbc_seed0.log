@@ -1,0 +1,10 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] Resuming from 765 stored points in acquired/heteroscedastic/bqbc/35b0dcee5f6d/seed_0.
+[acquire] bqbc (nuts) on heteroscedastic: 765 -> 795 labeled, pool=1600, gp_dim=1
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-08 to the diagonal
+  warnings.warn(
+[acquire]   step 770: labeled=775/795, last score=2.343e-05, 9.35s/point
+[acquire]   step 780: labeled=785/795, last score=3.207e-05, 9.64s/point
+[acquire]   step 790: labeled=795/795, last score=1.702e-05, 11.24s/point
+[acquire] Saved 795 acquired points to acquired/heteroscedastic/bqbc/35b0dcee5f6d/seed_0

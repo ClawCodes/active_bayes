@@ -1,0 +1,22 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] Resuming from 795 stored points in acquired/heteroscedastic/variance-hessian/28b9fb72ab60/seed_0.
+[acquire] variance-hessian (map) on heteroscedastic: 795 -> 960 labeled, pool=1600, gp_dim=1
+[acquire]   step 800: labeled=805/960, last score=0.5117, 5.65s/point
+[acquire]   step 810: labeled=815/960, last score=0.5096, 5.91s/point
+[acquire]   step 820: labeled=825/960, last score=0.5141, 5.84s/point
+[acquire]   step 830: labeled=835/960, last score=0.5147, 5.82s/point
+[acquire]   step 840: labeled=845/960, last score=0.5137, 5.78s/point
+[acquire]   step 850: labeled=855/960, last score=0.5128, 5.78s/point
+[acquire]   step 860: labeled=865/960, last score=0.5168, 5.81s/point
+[acquire]   step 870: labeled=875/960, last score=0.5114, 5.83s/point
+[acquire]   step 880: labeled=885/960, last score=0.5091, 5.89s/point
+[acquire]   step 890: labeled=895/960, last score=0.5075, 6.01s/point
+[acquire]   step 900: labeled=905/960, last score=0.5107, 6.13s/point
+[acquire]   step 910: labeled=915/960, last score=0.5083, 6.24s/point
+[acquire]   step 920: labeled=925/960, last score=0.5068, 6.36s/point
+[acquire]   step 930: labeled=935/960, last score=0.509, 6.52s/point
+[acquire]   step 940: labeled=945/960, last score=0.5062, 6.67s/point
+[acquire]   step 950: labeled=955/960, last score=0.5064, 6.87s/point
+[acquire]   step 955: labeled=960/960, last score=0.5052, 6.97s/point
+[acquire] Saved 960 acquired points to acquired/heteroscedastic/variance-hessian/28b9fb72ab60/seed_0

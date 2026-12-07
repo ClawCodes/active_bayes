@@ -1,0 +1,23 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] variance (map) on concrete: 21 -> 206 labeled, pool=824, gp_dim=8
+[acquire]   step 10: labeled=31/206, last score=0.65, 0.21s/point
+[acquire]   step 20: labeled=41/206, last score=0.5838, 0.17s/point
+[acquire]   step 30: labeled=51/206, last score=0.5005, 0.15s/point
+[acquire]   step 40: labeled=61/206, last score=0.4466, 0.15s/point
+[acquire]   step 50: labeled=71/206, last score=0.477, 0.15s/point
+[acquire]   step 60: labeled=81/206, last score=0.457, 0.15s/point
+[acquire]   step 70: labeled=91/206, last score=0.4305, 0.15s/point
+[acquire]   step 80: labeled=101/206, last score=0.4018, 0.15s/point
+[acquire]   step 90: labeled=111/206, last score=0.3787, 0.16s/point
+[acquire]   step 100: labeled=121/206, last score=0.3539, 0.16s/point
+[acquire]   step 110: labeled=131/206, last score=0.3417, 0.17s/point
+[acquire]   step 120: labeled=141/206, last score=0.3335, 0.17s/point
+[acquire]   step 130: labeled=151/206, last score=0.3091, 0.17s/point
+[acquire]   step 140: labeled=161/206, last score=0.2783, 0.18s/point
+[acquire]   step 150: labeled=171/206, last score=0.2966, 0.18s/point
+[acquire]   step 160: labeled=181/206, last score=0.256, 0.19s/point
+[acquire]   step 170: labeled=191/206, last score=0.3008, 0.19s/point
+[acquire]   step 180: labeled=201/206, last score=0.2521, 0.20s/point
+[acquire]   step 185: labeled=206/206, last score=0.2377, 0.20s/point
+[acquire] Saved 206 acquired points to acquired/concrete/variance/18bc02f8183c/seed_2

@@ -1,0 +1,36 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] Resuming from 545 stored points in acquired/multimodal/bqbc/963adca86bb0/seed_0.
+[acquire] bqbc (nuts) on multimodal: 545 -> 795 labeled, pool=1600, gp_dim=1
+[acquire]   step 550: labeled=555/795, last score=0.0001756, 18.98s/point
+[acquire]   step 560: labeled=565/795, last score=0.0003063, 19.32s/point
+[acquire]   step 570: labeled=575/795, last score=0.0001331, 21.65s/point
+[acquire]   step 580: labeled=585/795, last score=0.0009001, 23.61s/point
+[acquire]   step 590: labeled=595/795, last score=0.0001818, 23.74s/point
+[acquire]   step 600: labeled=605/795, last score=0.000151, 24.42s/point
+[acquire]   step 610: labeled=615/795, last score=0.0007311, 25.39s/point
+[acquire]   step 620: labeled=625/795, last score=0.001053, 25.92s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-08 to the diagonal
+  warnings.warn(
+[acquire]   step 630: labeled=635/795, last score=0.000394, 27.69s/point
+[acquire]   step 640: labeled=645/795, last score=0.001575, 28.59s/point
+[acquire]   step 650: labeled=655/795, last score=0.000947, 28.80s/point
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-07 to the diagonal
+  warnings.warn(
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/linear_operator/utils/cholesky.py:41: NumericalWarning: A not p.d., added jitter of 1.0e-06 to the diagonal
+  warnings.warn(
+[acquire]   step 660: labeled=665/795, last score=0.0003687, 29.14s/point
+[acquire]   step 670: labeled=675/795, last score=0.000247, 29.81s/point
+[acquire]   step 680: labeled=685/795, last score=0.0001853, 30.34s/point
+[acquire]   step 690: labeled=695/795, last score=0.0005171, 31.40s/point
+[acquire]   step 700: labeled=705/795, last score=0.0003084, 31.88s/point
+[acquire]   step 710: labeled=715/795, last score=0.0002093, 32.60s/point
+[acquire]   step 720: labeled=725/795, last score=0.0002349, 32.98s/point
+[acquire]   step 730: labeled=735/795, last score=0.0001343, 33.75s/point
+[acquire]   step 740: labeled=745/795, last score=3.168e-05, 34.12s/point
+[acquire]   step 750: labeled=755/795, last score=2.718e-05, 34.80s/point
+[acquire]   step 760: labeled=765/795, last score=3.11e-05, 35.55s/point
+[acquire]   step 770: labeled=775/795, last score=0.0001034, 41.71s/point
+[acquire]   step 780: labeled=785/795, last score=0.000368, 47.88s/point
+[acquire]   step 790: labeled=795/795, last score=1.057e-05, 47.99s/point
+[acquire] Saved 795 acquired points to acquired/multimodal/bqbc/963adca86bb0/seed_0

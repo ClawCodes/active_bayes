@@ -1,0 +1,152 @@
+Running 75 acquisitions, 4 at a time, 2 threads each. Logs: acquired/logs/transfer/
+[start] homoscedastic / mdn-bald / seed 0
+[start] heteroscedastic / mdn-bald / seed 0
+[start] multimodal / mdn-bald / seed 0
+[start] concrete / mdn-bald / seed 0
+[done]  concrete / mdn-bald / seed 0 in 122s
+[start] energy / mdn-bald / seed 0
+[done]  energy / mdn-bald / seed 0 in 137s
+[start] homoscedastic / mdn-bald / seed 1
+[done]  homoscedastic / mdn-bald / seed 0 in 1136s
+[start] heteroscedastic / mdn-bald / seed 1
+[done]  multimodal / mdn-bald / seed 0 in 1236s
+[start] multimodal / mdn-bald / seed 1
+[done]  homoscedastic / mdn-bald / seed 1 in 1585s
+[start] concrete / mdn-bald / seed 1
+[done]  concrete / mdn-bald / seed 1 in 139s
+[start] energy / mdn-bald / seed 1
+[done]  heteroscedastic / mdn-bald / seed 0 in 2060s
+[start] homoscedastic / mdn-bald / seed 2
+[done]  energy / mdn-bald / seed 1 in 175s
+[start] heteroscedastic / mdn-bald / seed 2
+[done]  multimodal / mdn-bald / seed 1 in 1275s
+[start] multimodal / mdn-bald / seed 2
+[done]  homoscedastic / mdn-bald / seed 2 in 1734s
+[start] concrete / mdn-bald / seed 2
+[done]  multimodal / mdn-bald / seed 2 in 1364s
+[start] energy / mdn-bald / seed 2
+[done]  concrete / mdn-bald / seed 2 in 157s
+[start] homoscedastic / mdn-bald / seed 3
+[done]  energy / mdn-bald / seed 2 in 171s
+[start] heteroscedastic / mdn-bald / seed 3
+[done]  heteroscedastic / mdn-bald / seed 1 in 3438s
+[start] multimodal / mdn-bald / seed 3
+[done]  heteroscedastic / mdn-bald / seed 2 in 2566s
+[start] concrete / mdn-bald / seed 3
+[done]  concrete / mdn-bald / seed 3 in 146s
+[start] energy / mdn-bald / seed 3
+[done]  energy / mdn-bald / seed 3 in 216s
+[start] homoscedastic / mdn-bald / seed 4
+[done]  homoscedastic / mdn-bald / seed 3 in 1361s
+[start] heteroscedastic / mdn-bald / seed 4
+[done]  multimodal / mdn-bald / seed 3 in 1314s
+[start] multimodal / mdn-bald / seed 4
+[done]  heteroscedastic / mdn-bald / seed 3 in 2472s
+[start] concrete / mdn-bald / seed 4
+[done]  concrete / mdn-bald / seed 4 in 138s
+[start] energy / mdn-bald / seed 4
+[done]  homoscedastic / mdn-bald / seed 4 in 1668s
+[start] homoscedastic / variance / seed 0
+[done]  energy / mdn-bald / seed 4 in 159s
+[start] heteroscedastic / variance / seed 0
+[done]  homoscedastic / variance / seed 0 in 131s
+[start] multimodal / variance / seed 0
+[done]  heteroscedastic / variance / seed 0 in 121s
+[start] concrete / variance / seed 0
+[done]  concrete / variance / seed 0 in 46s
+[start] energy / variance / seed 0
+[done]  energy / variance / seed 0 in 30s
+[start] homoscedastic / variance / seed 1
+[done]  multimodal / variance / seed 0 in 141s
+[start] heteroscedastic / variance / seed 1
+[done]  homoscedastic / variance / seed 1 in 143s
+[start] multimodal / variance / seed 1
+[done]  heteroscedastic / variance / seed 1 in 141s
+[start] concrete / variance / seed 1
+[done]  concrete / variance / seed 1 in 42s
+[start] energy / variance / seed 1
+[done]  energy / variance / seed 1 in 27s
+[start] homoscedastic / variance / seed 2
+[done]  multimodal / variance / seed 1 in 137s
+[start] heteroscedastic / variance / seed 2
+[done]  homoscedastic / variance / seed 2 in 142s
+[start] multimodal / variance / seed 2
+[done]  multimodal / mdn-bald / seed 4 in 1510s
+[start] concrete / variance / seed 2
+[done]  heteroscedastic / variance / seed 2 in 142s
+[start] energy / variance / seed 2
+[done]  concrete / variance / seed 2 in 41s
+[start] homoscedastic / variance / seed 3
+[done]  energy / variance / seed 2 in 26s
+[start] heteroscedastic / variance / seed 3
+[done]  multimodal / variance / seed 2 in 140s
+[start] multimodal / variance / seed 3
+[done]  homoscedastic / variance / seed 3 in 147s
+[start] concrete / variance / seed 3
+[done]  heteroscedastic / variance / seed 3 in 149s
+[start] energy / variance / seed 3
+[done]  heteroscedastic / mdn-bald / seed 4 in 2299s
+[start] homoscedastic / variance / seed 4
+[done]  concrete / variance / seed 3 in 43s
+[start] heteroscedastic / variance / seed 4
+[done]  energy / variance / seed 3 in 27s
+[start] multimodal / variance / seed 4
+[done]  multimodal / variance / seed 3 in 150s
+[start] concrete / variance / seed 4
+[done]  concrete / variance / seed 4 in 46s
+[start] energy / variance / seed 4
+[done]  energy / variance / seed 4 in 34s
+[start] homoscedastic / random / seed 0
+[done]  homoscedastic / random / seed 0 in 3s
+[start] heteroscedastic / random / seed 0
+[done]  heteroscedastic / random / seed 0 in 4s
+[start] multimodal / random / seed 0
+[done]  multimodal / random / seed 0 in 3s
+[start] concrete / random / seed 0
+[done]  concrete / random / seed 0 in 3s
+[start] energy / random / seed 0
+[done]  energy / random / seed 0 in 4s
+[start] homoscedastic / random / seed 1
+[done]  homoscedastic / variance / seed 4 in 154s
+[start] heteroscedastic / random / seed 1
+[done]  homoscedastic / random / seed 1 in 3s
+[start] multimodal / random / seed 1
+[done]  heteroscedastic / random / seed 1 in 3s
+[start] concrete / random / seed 1
+[done]  multimodal / random / seed 1 in 3s
+[start] energy / random / seed 1
+[done]  concrete / random / seed 1 in 4s
+[start] homoscedastic / random / seed 2
+[done]  energy / random / seed 1 in 3s
+[start] heteroscedastic / random / seed 2
+[done]  homoscedastic / random / seed 2 in 3s
+[start] multimodal / random / seed 2
+[done]  heteroscedastic / random / seed 2 in 4s
+[start] concrete / random / seed 2
+[done]  multimodal / random / seed 2 in 3s
+[start] energy / random / seed 2
+[done]  concrete / random / seed 2 in 3s
+[start] homoscedastic / random / seed 3
+[done]  energy / random / seed 2 in 4s
+[start] heteroscedastic / random / seed 3
+[done]  homoscedastic / random / seed 3 in 3s
+[start] multimodal / random / seed 3
+[done]  heteroscedastic / variance / seed 4 in 155s
+[start] concrete / random / seed 3
+[done]  heteroscedastic / random / seed 3 in 3s
+[start] energy / random / seed 3
+[done]  multimodal / random / seed 3 in 3s
+[start] homoscedastic / random / seed 4
+[done]  concrete / random / seed 3 in 4s
+[start] heteroscedastic / random / seed 4
+[done]  energy / random / seed 3 in 3s
+[start] multimodal / random / seed 4
+[done]  homoscedastic / random / seed 4 in 3s
+[start] concrete / random / seed 4
+[done]  multimodal / variance / seed 4 in 154s
+[start] energy / random / seed 4
+[done]  heteroscedastic / random / seed 4 in 2s
+[done]  multimodal / random / seed 4 in 2s
+[done]  concrete / random / seed 4 in 2s
+[done]  energy / random / seed 4 in 3s
+All 75 acquisitions finished.

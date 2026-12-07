@@ -1,0 +1,18 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] mdn-bald (ensemble of 5 MDNs) on energy: 15 -> 153 labeled, pool=614, gp_dim=8
+[acquire]   step 10: labeled=25/153, last score=0.2834, 0.66s/point
+[acquire]   step 20: labeled=35/153, last score=0.2782, 0.65s/point
+[acquire]   step 30: labeled=45/153, last score=0.1713, 0.65s/point
+[acquire]   step 40: labeled=55/153, last score=0.5098, 0.76s/point
+[acquire]   step 50: labeled=65/153, last score=0.3532, 0.75s/point
+[acquire]   step 60: labeled=75/153, last score=0.2513, 0.75s/point
+[acquire]   step 70: labeled=85/153, last score=0.3208, 0.75s/point
+[acquire]   step 80: labeled=95/153, last score=0.6909, 0.87s/point
+[acquire]   step 90: labeled=105/153, last score=0.4155, 0.88s/point
+[acquire]   step 100: labeled=115/153, last score=0.304, 0.96s/point
+[acquire]   step 110: labeled=125/153, last score=0.3186, 0.98s/point
+[acquire]   step 120: labeled=135/153, last score=0.408, 1.12s/point
+[acquire]   step 130: labeled=145/153, last score=0.2405, 1.19s/point
+[acquire]   step 138: labeled=153/153, last score=0.4264, 1.21s/point
+[acquire] Saved 153 acquired points to acquired/energy/mdn-bald/6e9f6486f84e/seed_2

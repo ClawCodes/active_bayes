@@ -1,0 +1,3 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] Reusing 795 acquired points from acquired/heteroscedastic/BALD/0c9810b0c089/seed_2.

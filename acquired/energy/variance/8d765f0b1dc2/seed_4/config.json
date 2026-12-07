@@ -1,0 +1,41 @@
+{
+  "data": {
+    "name": "energy",
+    "n_samples": 2000,
+    "test_fraction": 0.2,
+    "moons_noise": 0.18
+  },
+  "acquisition": {
+    "method": "variance",
+    "warm_start": 5,
+    "max_budget": 368,
+    "k": 1,
+    "inference": "auto",
+    "gp_lr": 0.1,
+    "gp_epochs": 100,
+    "ard": true,
+    "nuts_samples": 16,
+    "nuts_warmup": 100,
+    "nuts_chains": 1,
+    "nuts_refit_every": 1,
+    "n_latent_samples": 64,
+    "hessian_lambda": 0.5,
+    "hessian_abs": false,
+    "hessian_normalize": true,
+    "pca_dim": 32,
+    "chunk_size": 2048
+  },
+  "acquisition_identity": {
+    "method": "variance",
+    "warm_start": 5,
+    "k": 1,
+    "gp_lr": 0.1,
+    "gp_epochs": 100,
+    "ard": true,
+    "n_latent_samples": 64,
+    "pca_dim": 32,
+    "inference": "map"
+  },
+  "seed": 4,
+  "n_acquired": 368
+}

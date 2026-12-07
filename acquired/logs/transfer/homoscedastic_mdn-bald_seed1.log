@@ -1,0 +1,40 @@
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[acquire] mdn-bald (ensemble of 5 MDNs) on homoscedastic: 40 -> 400 labeled, pool=1600, gp_dim=1
+[acquire]   step 10: labeled=50/400, last score=0.01963, 1.29s/point
+[acquire]   step 20: labeled=60/400, last score=0.04092, 1.69s/point
+[acquire]   step 30: labeled=70/400, last score=0.01208, 1.94s/point
+[acquire]   step 40: labeled=80/400, last score=0.01537, 2.27s/point
+[acquire]   step 50: labeled=90/400, last score=0.009331, 2.32s/point
+[acquire]   step 60: labeled=100/400, last score=0.03354, 2.63s/point
+[acquire]   step 70: labeled=110/400, last score=0.0469, 2.79s/point
+[acquire]   step 80: labeled=120/400, last score=0.01353, 3.03s/point
+[acquire]   step 90: labeled=130/400, last score=0.01533, 3.22s/point
+[acquire]   step 100: labeled=140/400, last score=0.009636, 3.16s/point
+[acquire]   step 110: labeled=150/400, last score=0.00364, 3.17s/point
+[acquire]   step 120: labeled=160/400, last score=0.01532, 3.41s/point
+[acquire]   step 130: labeled=170/400, last score=0.004127, 3.52s/point
+[acquire]   step 140: labeled=180/400, last score=0.005937, 3.58s/point
+[acquire]   step 150: labeled=190/400, last score=0.007153, 3.75s/point
+[acquire]   step 160: labeled=200/400, last score=0.005541, 3.70s/point
+[acquire]   step 170: labeled=210/400, last score=0.07028, 3.71s/point
+[acquire]   step 180: labeled=220/400, last score=0.006139, 3.70s/point
+[acquire]   step 190: labeled=230/400, last score=0.008528, 3.75s/point
+[acquire]   step 200: labeled=240/400, last score=0.003542, 3.84s/point
+[acquire]   step 210: labeled=250/400, last score=0.004377, 3.85s/point
+[acquire]   step 220: labeled=260/400, last score=0.008001, 3.96s/point
+[acquire]   step 230: labeled=270/400, last score=0.004113, 3.99s/point
+[acquire]   step 240: labeled=280/400, last score=0.002899, 4.00s/point
+[acquire]   step 250: labeled=290/400, last score=0.01048, 4.07s/point
+[acquire]   step 260: labeled=300/400, last score=0.004611, 4.07s/point
+[acquire]   step 270: labeled=310/400, last score=0.03418, 4.05s/point
+[acquire]   step 280: labeled=320/400, last score=0.004306, 4.08s/point
+[acquire]   step 290: labeled=330/400, last score=0.00382, 4.08s/point
+[acquire]   step 300: labeled=340/400, last score=0.006961, 4.14s/point
+[acquire]   step 310: labeled=350/400, last score=0.009516, 4.15s/point
+[acquire]   step 320: labeled=360/400, last score=0.00598, 4.19s/point
+[acquire]   step 330: labeled=370/400, last score=0.03088, 4.20s/point
+[acquire]   step 340: labeled=380/400, last score=0.004812, 4.28s/point
+[acquire]   step 350: labeled=390/400, last score=0.006195, 4.36s/point
+[acquire]   step 360: labeled=400/400, last score=0.06548, 4.40s/point
+[acquire] Saved 400 acquired points to acquired/homoscedastic/mdn-bald/2226b16c46bf/seed_1

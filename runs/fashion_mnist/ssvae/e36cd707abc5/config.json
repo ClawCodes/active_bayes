@@ -1,0 +1,89 @@
+{
+  "data": {
+    "name": "fashion_mnist",
+    "n_samples": 2000,
+    "test_fraction": 0.2,
+    "moons_noise": 0.18,
+    "data_dir": "data",
+    "labels": {
+      "strategy": "acquired",
+      "n_labeled": 250
+    }
+  },
+  "model": "ssvae",
+  "mdn": {
+    "n_components": 5,
+    "hidden_dims": [
+      64,
+      64
+    ],
+    "activation": "tanh",
+    "min_sigma": 0.001,
+    "lr": 0.001,
+    "epochs": 2000,
+    "batch_size": null,
+    "weight_decay": 0.0,
+    "grad_clip": 5.0,
+    "early_stopping": false,
+    "patience": 300,
+    "val_fraction": 0.2
+  },
+  "ssvae": {
+    "latent_dim": 32,
+    "hidden_dims": [
+      512,
+      256
+    ],
+    "likelihood": "bernoulli",
+    "lr": 0.001,
+    "epochs": 3,
+    "labeled_batch_size": 64,
+    "unlabeled_batch_size": 256,
+    "classification_weight": 50.0,
+    "weight_decay": 0.0,
+    "classifier_dropout": 0.5,
+    "labeled_passes": 10.0
+  },
+  "gp": {
+    "ard": true,
+    "lr": 0.1,
+    "epochs": 100
+  },
+  "gpc": {
+    "features": "pca",
+    "pca_dim": 32,
+    "ard": false,
+    "lr": 0.1,
+    "epochs": 100,
+    "dirichlet": "shared",
+    "n_samples": 256
+  },
+  "acquisition": {
+    "method": "random",
+    "warm_start": 100,
+    "max_budget": 1000,
+    "k": 10,
+    "inference": "map",
+    "gp_lr": 0.1,
+    "gp_epochs": 100,
+    "ard": false,
+    "nuts_samples": 16,
+    "nuts_warmup": 100,
+    "nuts_chains": 1,
+    "nuts_refit_every": 1,
+    "n_latent_samples": 64,
+    "hessian_lambda": 0.5,
+    "hessian_abs": false,
+    "hessian_normalize": true,
+    "pca_dim": 32,
+    "chunk_size": 2048,
+    "ensemble_size": 5,
+    "ensemble_mc_samples": 128,
+    "features": "pca",
+    "dirichlet": "shared"
+  },
+  "seed": 0,
+  "device": "auto",
+  "output_root": "runs",
+  "acquired_root": "acquired"
+}

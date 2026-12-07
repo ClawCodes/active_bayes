@@ -1,0 +1,8 @@
+Computing budgets (0.6 of each pool)...
+/Users/christopherlawton/msd/prob_dl/active_bayes/.venv/lib/python3.13/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+  energy           budget   368 of pool   614
+Running 1 acquisitions, 1 at a time, 2 threads each. Logs: acquired/logs/energy_retry/
+[start] energy / bqbc / seed 3 (budget 368)
+[done]  energy / bqbc / seed 3 in 2406s
+All 1 acquisitions finished.
