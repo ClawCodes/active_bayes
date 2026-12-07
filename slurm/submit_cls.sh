@@ -15,8 +15,8 @@ DATASET=${1:?usage: submit_cls.sh <dataset>}
 T=tasks/$DATASET
 GPU_ACCT=${GPU_ACCT:-soc-gpu-np}; GPU_PART=${GPU_PART:-soc-gpu-np}; GPU_QOS=${GPU_QOS:-soc-gpu-np}
 GPU_TIME=${GPU_TIME:-08:00:00}; GPU_LIMIT=${GPU_LIMIT:-8}
-CPU_ACCT=${CPU_ACCT:-coe-np}; CPU_PART=${CPU_PART:-coestudent-shared-np}; CPU_QOS=${CPU_QOS:-coe-np}
-CPU_TIME=${CPU_TIME:-04:00:00}; CPU_LIMIT=${CPU_LIMIT:-16}
+CPU_ACCT=${CPU_ACCT:-notchpeak-shared-short}; CPU_PART=${CPU_PART:-notchpeak-shared-short}; CPU_QOS=${CPU_QOS:-notchpeak-shared-short}
+CPU_TIME=${CPU_TIME:-02:00:00}; CPU_LIMIT=${CPU_LIMIT:-8}
 
 mkdir -p logs/slurm
 GPU="--account=$GPU_ACCT --partition=$GPU_PART --qos=$GPU_QOS --gres=gpu:1 --cpus-per-task=8 --mem=32G --time=$GPU_TIME"
