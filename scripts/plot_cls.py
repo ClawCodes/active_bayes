@@ -1,7 +1,10 @@
 """Collect the classification transfer study's metrics and draw its learning curves.
 
 Reads the train task lists (tasks/<dataset>/train_*.txt), looks up each run's
-metrics.json, writes results/cls_transfer.csv, and draws one figure per dataset:
+metrics.json, writes results/cls_transfer.csv (one row per run) and the index
+results/cls_index.csv (one row per dataset x acquirer x successor x budget, over
+the seeds: where the acquired data and the trained successors are, and mean / SE
+metrics), and draws one figure per dataset:
 rows = test accuracy and test NLL, columns = successor (SSVAE, GP classifier),
 one line per acquirer (mean ± SE over seeds), dashed line = all pool labels.
 Missing runs are counted and reported, not plotted.
@@ -34,11 +37,15 @@ STYLE = {
 SUCCESSOR_TITLE = {"ssvae": "SSVAE successor", "gpc": "GP classifier successor"}
 GP_FEATURES = {"two_moons": "raw inputs", "fashion_mnist": "32 PCA components"}
 FIELDS = ["dataset", "seed", "acquirer", "successor", "n", "accuracy", "nll"]
+ACQUIRER_MODEL = {"random": "none", "gp-bald": "gp", "gp-entropy": "gp", "gp-bald-pca": "gp",
+                  "ssvae-bald": "ssvae-ensemble", "all": "none"}
+INDEX_FIELDS = ["dataset", "acquirer", "acquirer_model", "successor", "n_labeled", "n_seeds", "acquisition_dir",
+                "run_dirs", "accuracy_mean", "accuracy_se", "nll_mean", "nll_se"]
 
 
 def collect(datasets: list[str]) -> tuple[list[dict], int]:
     from scripts.run_task import config_from_argv, load_tasks
-    from src import run_store
+    from src import acquired_store, run_store
 
     rows, missing = [], 0
     for dataset in datasets:
@@ -50,9 +57,40 @@ def collect(datasets: list[str]) -> tuple[list[dict], int]:
                     missing += 1
                     continue
                 metrics = json.loads(metrics_file.read_text())
+                acquired = cfg.data.labels.strategy == "acquired"
                 rows.append({**{k: task["tag"][k] for k in ("dataset", "seed", "acquirer", "successor", "n")},
-                             "accuracy": metrics["accuracy"], "nll": metrics["nll"]})
+                             "accuracy": metrics["accuracy"], "nll": metrics["nll"],
+                             "run_dir": run_store.run_dir(cfg).as_posix() + "/",
+                             # The acquisition's parent folder, holding seed_0/ ... seed_N/ (order.npz each).
+                             "acquisition_dir": acquired_store.acquired_dir(cfg).parent.as_posix() + "/" if acquired else ""})
     return rows, missing
+
+
+def write_index(rows: list[dict], path: Path) -> None:
+    """One row per dataset x acquirer x successor x budget, aggregated over seeds."""
+    groups: dict[tuple, list[dict]] = {}
+    for r in rows:
+        groups.setdefault((r["dataset"], r["acquirer"], r["successor"], r["n"]), []).append(r)
+    acq_order = list(ACQUIRER_MODEL)
+    out = []
+    for (dataset, acq, succ, n), rs in sorted(
+            groups.items(), key=lambda kv: (kv[0][0], kv[0][2], acq_order.index(kv[0][1]), kv[0][3] or 0)):
+        rs = sorted(rs, key=lambda r: r["seed"])
+        acq_dirs = {r["acquisition_dir"] for r in rs}
+        assert len(acq_dirs) == 1, f"seeds of one row point to different acquisitions: {acq_dirs}"
+        row = {"dataset": dataset, "acquirer": acq, "acquirer_model": ACQUIRER_MODEL[acq], "successor": succ,
+               "n_labeled": "" if n is None else n, "n_seeds": len(rs), "acquisition_dir": acq_dirs.pop(),
+               "run_dirs": ";".join(r["run_dir"] for r in rs)}
+        for metric in ("accuracy", "nll"):
+            v = np.array([r[metric] for r in rs])
+            row[f"{metric}_mean"] = round(float(v.mean()), 4)
+            row[f"{metric}_se"] = round(float(v.std(ddof=1) / np.sqrt(len(v))), 4) if len(v) > 1 else ""
+        out.append(row)
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=INDEX_FIELDS)
+        writer.writeheader()
+        writer.writerows(out)
+    print(f"Wrote {len(out)} rows to {path}")
 
 
 def plot_dataset(rows: list[dict], dataset: str, out: Path) -> None:
@@ -119,10 +157,11 @@ def main():
     rows, missing = collect(datasets)
     Path("results").mkdir(exist_ok=True)
     with open("results/cls_transfer.csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        writer = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
     print(f"Wrote {len(rows)} rows to results/cls_transfer.csv ({missing} runs missing)")
+    write_index(rows, Path("results/cls_index.csv"))
     for dataset in datasets:
         if any(r["dataset"] == dataset for r in rows):
             out = Path("figures/cls") / f"{dataset}_learning_curves.png"
