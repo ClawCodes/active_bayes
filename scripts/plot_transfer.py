@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import math
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 import matplotlib
@@ -54,60 +53,95 @@ def se(x):
     return float(x.std(ddof=1) / math.sqrt(len(x))) if len(x) > 1 else 0.0
 
 
+# Legend text that names the model that chose the labels.
+LEGEND = {"random": "Uniform random", "variance": "AL model: GP (variance)",
+          "mdn-bald": "AL model: MDN ensemble (BALD)"}
+
+
+def curve_panel(ax, df, ds, succ):
+    """Test NLL vs budget for one dataset and successor: one line per acquirer (mean ± SE over
+    seeds), dashed line = all pool labels, ▲ = a mean above the axis."""
+    curves, upper = df[df.acquirer != "all"], df[df.acquirer == "all"]
+    style(ax)
+    sub = curves[(curves.dataset == ds) & (curves.successor == succ)]
+    tops, stats = [], {}
+    for acq in ACQ:
+        g = sub[sub.acquirer == acq].groupby("frac").nll
+        if g.ngroups == 0:
+            continue
+        m, s = g.mean(), g.apply(se)
+        stats[acq] = (m, s)
+        tops.extend(m[m.index >= 0.05].values + s[m.index >= 0.05].values)
+    lo = min(min(m.values - s.values) for m, s in stats.values()) if stats else 0
+    up_rows = upper[(upper.dataset == ds) & (upper.successor == succ)].nll
+    if len(up_rows):
+        lo = min(lo, up_rows.mean())
+    hi = max(tops) if tops else lo + 1
+    pad = 0.08 * (hi - lo if hi > lo else 1)
+    ax.set_ylim(lo - pad, hi + pad)
+    for acq, (m, s) in stats.items():
+        color = ACQ[acq][1]
+        x = 100 * m.index.values
+        ax.fill_between(x, m - s, m + s, color=color, alpha=0.15, linewidth=0)
+        ax.plot(x, m, color=color, linewidth=2, marker="o", markersize=6, markeredgecolor="white",
+                markeredgewidth=1.5, label=LEGEND[acq], zorder=3)
+        clipped = m.values > hi + pad
+        if clipped.any():
+            ax.plot(x[clipped], np.full(clipped.sum(), hi + pad * 0.6), linestyle="none", marker="^",
+                    color=color, markersize=7, clip_on=False, zorder=4)
+    if len(up_rows):
+        ax.axhline(up_rows.mean(), color=INK2, linewidth=1, linestyle=(0, (4, 3)))
+        ax.annotate("all pool labels", (2.5, up_rows.mean()), xytext=(0, 4), textcoords="offset points",
+                    ha="left", color=INK2, fontsize=8)
+    ax.set_xticks([2.5, 5, 10, 15, 20, 25], ["2.5", "5", "10", "15", "20", "25"])
+
+
+def _finish(fig, axes, title, filename, out):
+    """Centered bold title, centered legend, bold axis labels."""
+    for ax in np.ravel(axes):
+        for label in (ax.xaxis.label, ax.yaxis.label):
+            label.set_fontweight("bold")
+            label.set_color(INK)
+    handles, labels = np.ravel(axes)[0].get_legend_handles_labels()
+    top = 1 - 0.75 / fig.get_figheight()
+    fig.tight_layout(rect=(0, 0, 1, top))
+    fig.suptitle(title, x=0.5, ha="center", fontweight="bold", color=INK, fontsize=12,
+                 y=1 - 0.08 / fig.get_figheight())
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False, fontsize=10,
+               bbox_to_anchor=(0.5, 1 - 0.36 / fig.get_figheight()))
+    fig.savefig(out / filename, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 def fig1(df, datasets, out):
-    curves = df[df.acquirer != "all"]
-    upper = df[df.acquirer == "all"]
+    """Every dataset x successor (backup slide)."""
     fig, axes = plt.subplots(len(datasets), 2, figsize=(10, 2.7 * len(datasets)), squeeze=False)
     for r, ds in enumerate(datasets):
         for c, succ in enumerate(SUCC):
             ax = axes[r][c]
-            style(ax)
-            sub = curves[(curves.dataset == ds) & (curves.successor == succ)]
-            tops = []
-            stats = {}
-            for acq, (label, color) in ACQ.items():
-                g = sub[sub.acquirer == acq].groupby("frac").nll
-                if g.ngroups == 0:
-                    continue
-                m, s = g.mean(), g.apply(se)
-                stats[acq] = (m, s)
-                tops.extend(m[m.index >= 0.05].values + s[m.index >= 0.05].values)
-            lo = min(min(m.values - s.values) for m, s in stats.values()) if stats else 0
-            up_rows = upper[(upper.dataset == ds) & (upper.successor == succ)].nll
-            if len(up_rows):
-                lo = min(lo, up_rows.mean())
-            hi = max(tops) if tops else lo + 1
-            pad = 0.08 * (hi - lo if hi > lo else 1)
-            ax.set_ylim(lo - pad, hi + pad)
-            for acq, (m, s) in stats.items():
-                label, color = ACQ[acq]
-                x = 100 * m.index.values
-                ax.fill_between(x, m - s, m + s, color=color, alpha=0.15, linewidth=0)
-                ax.plot(x, m, color=color, linewidth=2, marker="o", markersize=6, markeredgecolor="white",
-                        markeredgewidth=1.5, label=label, zorder=3)
-                clipped = m.values > hi + pad
-                if clipped.any():
-                    ax.plot(x[clipped], np.full(clipped.sum(), hi + pad * 0.6), linestyle="none", marker="^",
-                            color=color, markersize=7, clip_on=False, zorder=4)
-            if len(up_rows):
-                ax.axhline(up_rows.mean(), color=INK2, linewidth=1, linestyle=(0, (4, 3)))
-                ax.annotate("all pool labels", (2.5, up_rows.mean()), xytext=(0, 4), textcoords="offset points",
-                            ha="left", color=INK2, fontsize=8)
-            ax.set_xticks([2.5, 5, 10, 15, 20, 25], ["2.5", "5", "10", "15", "20", "25"])
+            curve_panel(ax, df, ds, succ)
             if r == 0:
-                ax.set_title(SUCC[succ], loc="left", fontsize=11)
+                ax.set_title(SUCC[succ], loc="center", fontsize=11, fontweight="bold")
             if c == 0:
-                ax.set_ylabel(f"{ds}\ntest NLL", color=INK)
+                ax.set_ylabel(f"{ds}\ntest NLL")
             if r == len(datasets) - 1:
                 ax.set_xlabel("Labeled points (% of pool)")
-    handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.suptitle("Test NLL by labeling budget (mean ± SE over seeds; ▲ = off the top of the axis)",
-                 x=0.01, ha="left", color=INK, y=1.0)
-    fig.tight_layout(rect=(0, 0, 1, 1 - 0.55 / fig.get_figheight()))
-    fig.legend(handles, labels, loc="upper left", ncol=3, frameon=False,
-               bbox_to_anchor=(0.005, 1 - 0.28 / fig.get_figheight()))
-    fig.savefig(out / "f1_learning_curves.png", dpi=150, bbox_inches="tight")
-    plt.close(fig)
+    _finish(fig, axes, "Test NLL by labeling budget (mean ± SE over 5 seeds; ▲ = off the top of the axis)",
+            "f1_learning_curves.png", out)
+
+
+# The two cases shown in the talk: where active learning helps most and hurts most.
+SELECTED = [("multimodal", "mdn"), ("energy", "gp")]
+
+
+def fig1_selected(df, out, panels=SELECTED):
+    fig, axes = plt.subplots(1, len(panels), figsize=(5.2 * len(panels), 3.9), squeeze=False)
+    for ax, (ds, succ) in zip(axes[0], panels):
+        curve_panel(ax, df, ds, succ)
+        ax.set_title(f"{ds.capitalize()}: {SUCC[succ]}", loc="center", fontsize=11, fontweight="bold")
+        ax.set_xlabel("Labeled points (% of pool)")
+    axes[0][0].set_ylabel("Test NLL")
+    _finish(fig, axes, "Test NLL by labeling budget (mean ± SE over 5 seeds)", "f1_selected_curves.png", out)
 
 
 def paired_delta(df, ds, acq, succ, frac):
@@ -124,16 +158,12 @@ def fig2(df, datasets, out):
     cols = [(ds, f) for ds in datasets for f in (0.10, 0.20)]
     vals = np.full((len(rows), len(cols)), np.nan)
     sig = np.zeros_like(vals, dtype=bool)
-    counts = defaultdict(lambda: [0, 0])
     for i, (acq, succ) in enumerate(rows):
         for j, (ds, f) in enumerate(cols):
             d = paired_delta(df, ds, acq, succ, f)
             if len(d):
                 vals[i, j] = d.mean()
                 sig[i, j] = len(d) > 1 and abs(d.mean()) > 2 * se(d)
-                kind = "native" if (acq, succ) in NATIVE else "transfer"
-                counts[kind][0] += int(d.mean() < 0)
-                counts[kind][1] += 1
     lim = max(0.05, np.nanpercentile(np.abs(vals), 90)) if np.isfinite(vals).any() else 1
     cmap = LinearSegmentedColormap.from_list("div", ["#257de0", "#f2f2f2", "#f47230"])
     fig, ax = plt.subplots(figsize=(max(1.0 * len(cols), 2.4) + 3.2, 0.75 * len(rows) + 2.0))
@@ -144,20 +174,23 @@ def fig2(df, datasets, out):
                 ax.text(j, i, f"{vals[i, j]:+.2f}", ha="center", va="center", color=INK, fontsize=9,
                         fontweight="bold" if sig[i, j] else "normal")
     ax.set_yticks(range(len(rows)), [f"{ACQ[a][0]} → {SUCC[s].split()[0]}" + ("  (native)" if (a, s) in NATIVE else "")
-                                      for a, s in rows])
+                                      for a, s in rows], fontweight="bold", color=INK)
     ax.set_xticks(range(len(cols)), [f"{int(f * 100)}%" for ds, f in cols], fontsize=9)
     for j, ds in enumerate(datasets):
-        ax.text(2 * j + 0.5, -0.6, ds, ha="center", va="bottom", fontsize=9, color=INK)
+        ax.text(2 * j + 0.5, -0.6, ds, ha="center", va="bottom", fontsize=10, fontweight="bold", color=INK)
         if j:
             ax.axvline(2 * j - 0.5, color="white", linewidth=3)
     ax.spines[:].set_visible(False)
     ax.tick_params(length=0)
-    n, t = counts["native"], counts["transfer"]
     ax.set_ylim(len(rows) - 0.5, -0.5)
-    ax.set_title(f"NLL change vs random (blue = better than random; bold = beyond 2 SE)\n"
-                 f"Beats random: native {n[0]} of {n[1]} cells, transfer {t[0]} of {t[1]} cells",
-                 loc="left", fontsize=10, pad=22)
-    fig.tight_layout()
+    ax.set_xlabel("% of pool labeled", color=INK, fontsize=10, labelpad=6)
+    fig.tight_layout(rect=(0, 0, 1, 0.86))
+    # Each cell: per seed, NLL(successor on AL data) - NLL(same successor on uniform data), averaged
+    # over seeds; bold when |mean| > 2 standard errors of the mean (SD of the differences / sqrt(n)).
+    fig.suptitle("Difference in Test NLL of the successor: AL − uniform",
+                 x=0.5, y=0.985, ha="center", fontsize=12, fontweight="bold", color=INK)
+    fig.text(0.5, 0.925, "mean difference across 5 seeds (blue = better than random; bold = greater than 2 SE)",
+             ha="center", fontsize=10.5, color=INK)
     fig.savefig(out / "f2_delta_vs_random.png", dpi=150, bbox_inches="tight")
     plt.close(fig)
 
@@ -258,6 +291,7 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     fig1(df, datasets, out)
+    fig1_selected(df, out)
     fig2(df, datasets, out)
     fig3(datasets, seeds, out)
     fig4(df, datasets, out)
